@@ -117,6 +117,7 @@ button:focus-visible { outline: 3px solid #fff3a8; outline-offset: 4px; }
 .flip-prompt b { font: 900 clamp(36px, 7vw, 70px)/1 "Comic Sans MS", cursive; color: #b03d31; text-decoration: underline; text-decoration-thickness: 2px; }
 .flip-prompt small { margin-top: 7%; font: italic clamp(10px, 1.5vw, 15px) Georgia, serif; }
 .flip-prompt i { margin-top: 2%; font-size: clamp(32px, 6vw, 62px); color: #31618c; }
+.left-prompt { inset-inline: 8%; }
 .turning-page { position: absolute; z-index: 7; top: 1%; bottom: 0; left: 50%; width: 49%; display: grid; place-items: center; background: var(--paper-light); border: 1px solid #cdbb89; border-radius: 3px 10px 8px 3px; transform-origin: left center; transform: rotateY(90deg); opacity: 0; backface-visibility: hidden; box-shadow: -10px 0 15px rgba(53,38,20,.16); }
 .turning-page span { color: #b03d31; font: italic 20px "Comic Sans MS", cursive; transform: rotate(-7deg); }
 .open-book.is-flipping .turning-page { animation: quick-flip 300ms cubic-bezier(.45,.05,.2,1); }

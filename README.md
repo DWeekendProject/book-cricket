@@ -1,6 +1,8 @@
 # Book Cricket
 
-A lightweight recreation of the Indian school game: choose a textbook, flip to a random page, and score from its final digit.
+A lightweight recreation of the Indian school game: choose a textbook, flip to a random spread, and score from the final digit of its even-numbered left page.
+
+Valid left-page endings are selected uniformly from `0`, `2`, `4`, `6`, and `8`. They score OUT, 2, 4, 6, and 2 respectively; the facing odd page never affects the ball.
 
 ## Run locally
 

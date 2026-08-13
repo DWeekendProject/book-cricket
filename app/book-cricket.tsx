@@ -10,7 +10,7 @@ import { track } from "../utils/analytics";
 import { flipMotionForGesture, type FlipMotion } from "../utils/flipFeel";
 import { giveBallHaptic, playPageRustle } from "../utils/sensory";
 
-type LastFlip = { page: number; result: BallResult } | null;
+type LastFlip = { page: number; facingPage: number; result: BallResult } | null;
 
 const resultCopy = (result: BallResult) => result === "wicket" ? "OUT!" : result === 6 ? "SIX!" : result === 4 ? "FOUR!" : `${result} RUN${result === 1 ? "" : "S"}`;
 
@@ -113,22 +113,22 @@ function OpenBook({ book, game, lastFlip, flipping, motion, onFlip }: { book: Bo
       <span className="page-stack stack-left" /><span className="page-stack stack-right" />
       <span className="page left-page">
         <span className="running-head">{book.subtitle}</span>
-        <span className="lesson-title">Chapter {((lastFlip?.page ?? score.balls + 1) % 9) + 1}</span>
-        <span className="text-lines" aria-hidden="true" />
-        <span className="margin-scribble">home work?</span>
-        <span className="tiny-page">{lastFlip ? Math.max(1, lastFlip.page - 1) : "—"}</span>
+        {lastFlip ? (
+          <span className={`ball-result ${lastFlip.result === "wicket" ? "out" : "runs"}`}>
+            <small>left page</small><b>{lastFlip.page}</b><em>{resultCopy(lastFlip.result)}</em>
+          </span>
+        ) : (
+          <span className="flip-prompt left-prompt"><b>FLICK</b><small>the even page scores</small><i>↗</i></span>
+        )}
+        <span className="tiny-page">{lastFlip?.page ?? "—"}</span>
       </span>
       <span className="gutter" />
       <span className="page right-page">
         <span className="running-head">{book.title}</span>
-        {lastFlip ? (
-          <span className={`ball-result ${lastFlip.result === "wicket" ? "out" : "runs"}`}>
-            <small>page</small><b>{lastFlip.page}</b><em>{resultCopy(lastFlip.result)}</em>
-          </span>
-        ) : (
-          <span className="flip-prompt"><b>FLICK</b><small>tap or swipe the page</small><i>↗</i></span>
-        )}
-        <span className="tiny-page">{lastFlip?.page ?? "—"}</span>
+        <span className="lesson-title">Chapter {((lastFlip?.page ?? score.balls + 1) % 9) + 1}</span>
+        <span className="text-lines" aria-hidden="true" />
+        <span className="margin-scribble">home work?</span>
+        <span className="tiny-page">{lastFlip?.facingPage ?? "—"}</span>
       </span>
       <span className="turning-page" aria-hidden="true"><span>flip!</span></span>
     </button>
@@ -230,7 +230,7 @@ export default function BookCricket({ initialChallenge }: { initialChallenge: Ch
       </div>
       <Scoreboard game={game} />
       <OpenBook book={book} game={game} lastFlip={lastFlip} flipping={flipping} motion={flipMotion} onFlip={handleFlip} />
-      <p className="play-hint">Tap, click or flick · one page = one ball</p>
+      <p className="play-hint">Tap, click or flick · even left page scores</p>
     </main>
   );
 }

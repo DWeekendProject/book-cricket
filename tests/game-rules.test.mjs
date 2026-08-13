@@ -15,22 +15,30 @@ test("maps every final digit to the configured result", () => {
   assert.deepEqual(Array.from({ length: 10 }, (_, digit) => rules.scoreForDigit(digit)), ["wicket", 1, 2, 3, 4, 5, 6, 1, 2, 3]);
 });
 
-test("selects the final digit uniformly before choosing a valid page", () => {
-  for (let digit = 0; digit < 10; digit++) {
-    const values = [digit / 10 + 0.001, 0.42];
+test("selects each valid even final digit uniformly before choosing a left page", () => {
+  for (const [index, digit] of rules.SCORING_PAGE_DIGITS.entries()) {
+    const values = [index / rules.SCORING_PAGE_DIGITS.length + 0.001, 0.42];
     const flip = rules.flipPage(96, () => values.shift());
     assert.equal(flip.digit, digit);
     assert.equal(flip.page % 10, digit);
-    assert.ok(flip.page >= 1 && flip.page <= 96);
+    assert.equal(flip.page % 2, 0);
+    assert.equal(flip.facingPage, flip.page + 1);
+    assert.ok(flip.page >= 2 && flip.facingPage <= 96);
   }
 });
 
-test("generates valid pages for every book and digit", () => {
-  for (const book of rules.BOOKS) for (let digit = 0; digit < 10; digit++) {
+test("generates valid even left pages and complete spreads for every book", () => {
+  for (const book of rules.BOOKS) for (const digit of rules.SCORING_PAGE_DIGITS) {
     const pages = rules.validPagesForDigit(book.pages, digit);
     assert.ok(pages.length > 0);
-    assert.ok(pages.every((page) => page >= 1 && page <= book.pages && page % 10 === digit));
+    assert.ok(pages.every((page) => page >= 2 && page + 1 <= book.pages && page % 2 === 0 && page % 10 === digit));
   }
+});
+
+test("scores the even left page, never its odd facing page", () => {
+  assert.equal(rules.scoreForLeftPage(194), 4);
+  assert.throws(() => rules.scoreForLeftPage(195), /even-numbered left page/);
+  for (const digit of [1, 3, 5, 7, 9]) assert.deepEqual(rules.validPagesForDigit(312, digit), []);
 });
 
 test("wickets, balls, overs and completed games are exact", () => {
