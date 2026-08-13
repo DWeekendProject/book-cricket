@@ -30,3 +30,11 @@ The tests cover scoring, fair page generation, every match format, Test innings,
 - `tests/` — unit and rendered-output checks
 
 The game has no accounts, database, external assets, analytics service, or runtime data calls.
+
+## Five-minute cadence playtest
+
+Give a phone to a player without explaining the controls. Ask them to play one Quick match, replay once, and create a challenge. Observe rather than coach.
+
+Record four things: time from opening the site to the first ball, any missed or accidental flips, whether the page result is readable before the next flick, and whether they voluntarily replay. Afterward ask only: “What felt slow?” and “Did the page feel like a book?”
+
+Run this with at least five people on a mix of iPhone and Android devices. Tune the current 24px swipe threshold and result sizing only after a repeated issue appears in at least two sessions.

@@ -84,3 +84,14 @@ test("challenge URLs parse and malformed challenges fail closed", () => {
 test("the rules bundle stays free of hidden I/O", async () => {
   assert.doesNotMatch(await readFile(outfile, "utf8"), /fetch\(|localStorage|indexedDB/);
 });
+
+test("faster flicks bend and lift the page more without changing game timing", () => {
+  const slow = rules.flipMotionForGesture("swipe", 0.25, -0.5);
+  const fast = rules.flipMotionForGesture("swipe", 2.2, 0.5);
+  const tap = rules.flipMotionForGesture("tap");
+  assert.ok(fast.bend > slow.bend);
+  assert.ok(fast.lift > slow.lift);
+  assert.ok(slow.skew < 0 && fast.skew > 0);
+  assert.equal(tap.gesture, "tap");
+  assert.ok(fast.bend <= 18 && slow.bend >= 5);
+});

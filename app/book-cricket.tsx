@@ -1,12 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { BOOKS, getBook, type Book } from "../data/books";
 import { FORMATS, type FormatId } from "../game/formats";
 import { createGame, oversLabel, playBall, totalRuns, type GameState } from "../game/gameEngine";
 import { flipPage, type BallResult } from "../game/scoring";
 import { challengeUrl, type Challenge } from "../utils/challenge";
 import { track } from "../utils/analytics";
+import { flipMotionForGesture, type FlipMotion } from "../utils/flipFeel";
+import { giveBallHaptic, playPageRustle } from "../utils/sensory";
 
 type LastFlip = { page: number; result: BallResult } | null;
 
@@ -78,20 +80,34 @@ function Scoreboard({ game }: { game: GameState }) {
   );
 }
 
-function OpenBook({ book, game, lastFlip, flipping, onFlip }: { book: Book; game: GameState; lastFlip: LastFlip; flipping: boolean; onFlip: () => void }) {
-  const start = useRef<{ x: number; y: number } | null>(null);
+function OpenBook({ book, game, lastFlip, flipping, motion, onFlip }: { book: Book; game: GameState; lastFlip: LastFlip; flipping: boolean; motion: FlipMotion; onFlip: (motion: FlipMotion) => void }) {
+  const start = useRef<{ x: number; y: number; time: number } | null>(null);
   const score = game.innings[game.inningsIndex];
+  const flipStyle = {
+    "--flip-bend": `${motion.bend}deg`,
+    "--flip-bend-back": `${motion.bend * -0.35}deg`,
+    "--flip-lift": `${motion.lift}px`,
+    "--flip-skew": `${motion.skew}deg`,
+    "--flip-skew-back": `${motion.skew * -0.4}deg`,
+  } as CSSProperties;
   return (
     <button
       className={`open-book ${book.className} ${flipping ? "is-flipping" : ""}`}
-      onClick={onFlip}
-      onPointerDown={(event) => { start.current = { x: event.clientX, y: event.clientY }; }}
+      style={flipStyle}
+      data-flip-velocity={motion.velocity}
+      data-flip-bend={motion.bend}
+      onClick={() => onFlip(flipMotionForGesture("tap"))}
+      onPointerDown={(event) => { start.current = { x: event.clientX, y: event.clientY, time: performance.now() }; }}
       onPointerUp={(event) => {
         if (!start.current) return;
-        const distance = Math.hypot(event.clientX - start.current.x, event.clientY - start.current.y);
+        const dx = event.clientX - start.current.x;
+        const dy = event.clientY - start.current.y;
+        const distance = Math.hypot(dx, dy);
+        const elapsed = Math.max(16, performance.now() - start.current.time);
         start.current = null;
-        if (distance > 28) onFlip();
+        if (distance > 24) onFlip(flipMotionForGesture("swipe", distance / elapsed, dy / distance));
       }}
+      onPointerCancel={() => { start.current = null; }}
       aria-label="Flip the book. Tap, click, swipe, or press space."
     >
       <span className="page-stack stack-left" /><span className="page-stack stack-right" />
@@ -148,8 +164,11 @@ export default function BookCricket({ initialChallenge }: { initialChallenge: Ch
   const [game, setGame] = useState<GameState | null>(null);
   const [lastFlip, setLastFlip] = useState<LastFlip>(null);
   const [flipping, setFlipping] = useState(false);
+  const [flipMotion, setFlipMotion] = useState(() => flipMotionForGesture("tap"));
+  const [soundOn, setSoundOn] = useState(false);
   const [shareState, setShareState] = useState("");
   const flipLock = useRef(false);
+  const audioContext = useRef<AudioContext | null>(null);
 
   useEffect(() => {
     if (initialChallenge) track("challenge_opened", initialChallenge);
@@ -162,18 +181,27 @@ export default function BookCricket({ initialChallenge }: { initialChallenge: Ch
     track("book_selected", { book: selected.id }); track("game_started", { format: formatId, book: selected.id });
   };
 
-  const handleFlip = useCallback(() => {
+  const handleFlip = useCallback((motion: FlipMotion) => {
     if (!book || !game || game.complete || flipLock.current) return;
-    flipLock.current = true; setFlipping(true);
+    flipLock.current = true; setFlipMotion(motion); setFlipping(true);
     const outcome = flipPage(book.pages);
+    if (soundOn) {
+      const AudioContextClass = window.AudioContext;
+      if (typeof AudioContextClass === "function") {
+        audioContext.current ??= new AudioContextClass();
+        if (audioContext.current.state === "suspended") void audioContext.current.resume();
+        playPageRustle(audioContext.current);
+      }
+    }
     window.setTimeout(() => {
       const next = playBall(game, outcome.result);
       setLastFlip(outcome); setGame(next); setFlipping(false); flipLock.current = false;
-      track("ball_played", { page: outcome.page, result: outcome.result });
+      giveBallHaptic(outcome.result);
+      track("ball_played", { page: outcome.page, result: outcome.result, gesture: motion.gesture, velocity: motion.velocity, responseMs: 300 });
       if (outcome.result === "wicket") track("wicket");
       if (next.complete) { track("game_completed", { score: totalRuns(next) }); if (challenge) track("challenge_completed", { score: totalRuns(next), target: challenge.target }); }
     }, 300);
-  }, [book, game, challenge]);
+  }, [book, game, challenge, soundOn]);
 
   const replay = () => {
     setBook(null); setGame(null); setLastFlip(null); setShareState(""); flipLock.current = false;
@@ -195,9 +223,13 @@ export default function BookCricket({ initialChallenge }: { initialChallenge: Ch
   if (game.complete) return <GameOver game={game} book={book} challenge={challenge} shareState={shareState} onReplay={replay} onShare={share} />;
   return (
     <main className="play-shell">
-      <div className="play-topline"><button onClick={replay} aria-label="Leave this game">← books</button><span>{FORMATS[game.formatId].label}</span></div>
+      <div className="play-topline">
+        <button onClick={replay} aria-label="Leave this game">← books</button>
+        <span>{FORMATS[game.formatId].label}</span>
+        <button className="sound-toggle" type="button" aria-pressed={soundOn} onClick={() => setSoundOn((enabled) => !enabled)}>{soundOn ? "sound on" : "sound off"}</button>
+      </div>
       <Scoreboard game={game} />
-      <OpenBook book={book} game={game} lastFlip={lastFlip} flipping={flipping} onFlip={handleFlip} />
+      <OpenBook book={book} game={game} lastFlip={lastFlip} flipping={flipping} motion={flipMotion} onFlip={handleFlip} />
       <p className="play-hint">Tap, click or flick · one page = one ball</p>
     </main>
   );
