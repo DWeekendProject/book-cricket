@@ -1,0 +1,32 @@
+# Book Cricket
+
+A lightweight recreation of the Indian school game: choose a textbook, flip to a random page, and score from its final digit.
+
+## Run locally
+
+Requires Node.js 22.13 or newer.
+
+```bash
+npm install
+npm run dev
+```
+
+## Verify
+
+```bash
+npm test
+npm run lint
+```
+
+The tests cover scoring, fair page generation, every match format, Test innings, replay reset, and challenge URL handling.
+
+## Structure
+
+- `app/book-cricket.tsx` — setup, book interaction, scoreboard, game over, and sharing
+- `game/` — configurable formats, scoring, and innings engine
+- `data/books.ts` — fictional book catalogue
+- `utils/challenge.ts` — challenge URL creation and validation
+- `utils/analytics.ts` — development-only event logger ready for later instrumentation
+- `tests/` — unit and rendered-output checks
+
+The game has no accounts, database, external assets, analytics service, or runtime data calls.

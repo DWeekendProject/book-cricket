@@ -1,0 +1,42 @@
+import { FORMATS, type FormatId } from "./formats";
+import type { BallResult } from "./scoring";
+
+export type InningsScore = { runs: number; wickets: number; balls: number };
+export type GameState = {
+  formatId: FormatId;
+  inningsIndex: number;
+  innings: InningsScore[];
+  complete: boolean;
+};
+
+const blankInnings = (): InningsScore => ({ runs: 0, wickets: 0, balls: 0 });
+
+export function createGame(formatId: FormatId): GameState {
+  return { formatId, inningsIndex: 0, innings: [blankInnings()], complete: false };
+}
+
+export function playBall(state: GameState, result: BallResult): GameState {
+  if (state.complete) return state;
+  const format = FORMATS[state.formatId];
+  const innings = state.innings.map((score) => ({ ...score }));
+  const current = innings[state.inningsIndex];
+  current.balls += 1;
+  if (result === "wicket") current.wickets += 1;
+  else current.runs += result;
+
+  const inningsEnded = current.balls >= format.overs * 6 || current.wickets >= format.wickets;
+  if (!inningsEnded) return { ...state, innings };
+  if (state.inningsIndex + 1 < format.innings) {
+    innings.push(blankInnings());
+    return { ...state, inningsIndex: state.inningsIndex + 1, innings };
+  }
+  return { ...state, innings, complete: true };
+}
+
+export function totalRuns(state: GameState): number {
+  return state.innings.reduce((total, innings) => total + innings.runs, 0);
+}
+
+export function oversLabel(balls: number): string {
+  return `${Math.floor(balls / 6)}.${balls % 6}`;
+}
