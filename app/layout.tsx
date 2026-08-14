@@ -26,6 +26,11 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   return (
     <html lang="en">
       <head>
+        {/* Both are on screen before anything else is: the masthead and the
+            name label on every book. The Devanagari face is not preloaded —
+            only the Hindi textbook ever asks for it. */}
+        <link rel="preload" href="/fonts/anton.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+        <link rel="preload" href="/fonts/patrick-hand.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
         <meta property="og:title" content="Book Cricket — Flip a page. Make some runs." />
         <meta property="og:description" content="The classroom classic, rebuilt for fast one-handed play." />
         <meta property="og:type" content="website" />

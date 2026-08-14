@@ -1,6 +1,6 @@
 export const BOOKS = [
   {
-    id: "hindi", title: "Hindi", subtitle: "हिंदी पाठमाला", pages: 136, className: "hindi", scribble: "कक्षा 7",
+    id: "hindi", title: "Hindi", subtitle: "हिंदी पाठमाला", pages: 136, className: "hindi", scribble: "VII-B", roll: "24", doodle: "पढ़ना है!",
     chapters: ["दो बैलों की कथा", "कबीर की साखियाँ", "चिड़िया की बच्ची", "नीलकंठ"],
     passages: [
       ["हीरा और मोती साथ-साथ खेतों में काम करते थे।", "दोनों में गहरी मित्रता थी।", "मुसीबत में वे एक-दूसरे का साथ नहीं छोड़ते थे।"],
@@ -10,7 +10,7 @@ export const BOOKS = [
     ],
   },
   {
-    id: "social-studies", title: "Social Studies", subtitle: "People · Places · Past", pages: 284, className: "social", scribble: "VII B",
+    id: "social-studies", title: "Social Studies", subtitle: "People · Places · Past", pages: 284, className: "social", scribble: "VII-B", roll: "24", doodle: "boring",
     chapters: ["The Delhi Sultanate", "Inside Our Earth", "Growing Up as Boys and Girls", "Markets Around Us"],
     passages: [
       ["Delhi became an important capital in the twelfth century.", "New dynasties built cities, forts and places of worship.", "Inscriptions help historians read their past."],
@@ -20,7 +20,7 @@ export const BOOKS = [
     ],
   },
   {
-    id: "maths", title: "Mathematics", subtitle: "Workbook · Part II", pages: 312, className: "maths", scribble: "Sums",
+    id: "maths", title: "Mathematics", subtitle: "Workbook · Part II", pages: 312, className: "maths", scribble: "VII-B", roll: "24", doodle: "sums 😖",
     chapters: ["Fractions and Decimals", "Simple Equations", "Lines and Angles", "Perimeter and Area"],
     passages: [
       ["3/4 + 1/8 = 7/8", "To multiply fractions, multiply the numerators.", "Write the answer in its simplest form."],
@@ -30,7 +30,7 @@ export const BOOKS = [
     ],
   },
   {
-    id: "science", title: "Everyday Science", subtitle: "Learning by doing", pages: 246, className: "science", scribble: "Lab",
+    id: "science", title: "Everyday Science", subtitle: "Learning by doing", pages: 246, className: "science", scribble: "VII-B", roll: "24", doodle: "lab file?",
     chapters: ["Nutrition in Plants", "Heat", "Acids, Bases and Salts", "Motion and Time"],
     passages: [
       ["Green plants make food by photosynthesis.", "Leaves take in carbon dioxide through stomata.", "Sunlight provides the energy for this process."],
@@ -40,7 +40,7 @@ export const BOOKS = [
     ],
   },
   {
-    id: "english-grammar", title: "English Grammar", subtitle: "Words & sentences", pages: 192, className: "english", scribble: "7-A",
+    id: "english-grammar", title: "English Grammar", subtitle: "Words & sentences", pages: 192, className: "english", scribble: "VII-B", roll: "24", doodle: "tenses ugh",
     chapters: ["Nouns and Pronouns", "The Present Tense", "Active and Passive Voice", "Direct and Indirect Speech"],
     passages: [
       ["A noun names a person, place, animal or thing.", "A pronoun takes the place of a noun.", "Riya found her notebook under the desk."],
@@ -50,7 +50,7 @@ export const BOOKS = [
     ],
   },
   {
-    id: "rough-notebook", title: "ROUGH", subtitle: "Notebook", pages: 96, className: "rough", scribble: "do not read!",
+    id: "rough-notebook", title: "ROUGH", subtitle: "Notebook", pages: 96, className: "rough", scribble: "VII-B", roll: "24", doodle: "do not read!",
     chapters: ["Last Bench Notes", "Important Sums", "Match Plans", "Things to Remember"],
     passages: [
       ["PT after lunch — do not forget shoes", "Ask Rohan for the blue pen", "Maths homework: questions 4, 6 and 8"],

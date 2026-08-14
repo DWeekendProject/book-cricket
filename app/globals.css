@@ -1,152 +1,451 @@
 @import "tailwindcss";
 
+/* ---------------------------------------------------------------------------
+   Three faces, and each one has a job.
+
+   PRINTED  a serif, because everything printed in this world is a textbook.
+   STAMPED  Anton, for the things a school prints on you rather than for you:
+            timetables, scoreboards, the red rubber stamp on a report card.
+   WRITTEN  Patrick Hand, one handwriting for every hand-written thing on the
+            desk. The old build asked for "Comic Sans MS" and got it on
+            Windows, got a random cursive on Android, and got nothing at all
+            on Linux — three different games depending on who opened it.
+   --------------------------------------------------------------------------- */
+
+@font-face { font-family: "Patrick Hand"; src: url("/fonts/patrick-hand.woff2") format("woff2"); font-display: swap; font-weight: 400; }
+@font-face { font-family: "Anton"; src: url("/fonts/anton.woff2") format("woff2"); font-display: swap; font-weight: 400; }
+/* Only ever asked for by the Hindi textbook, and only for its own script. */
+@font-face {
+  font-family: "Tiro Devanagari Hindi";
+  src: url("/fonts/tiro-devanagari.woff2") format("woff2");
+  font-display: swap;
+  font-weight: 400;
+  unicode-range: U+0900-097F, U+1CD0-1CF9, U+200C-200D, U+20A8, U+20B9, U+20F0, U+25CC, U+A830-A839, U+A8E0-A8FF;
+}
+
 :root {
-  --ink: #262018;
-  --paper: #eee4c6;
-  --paper-light: #f7f0d7;
-  --desk: #8a5231;
-  --desk-dark: #5c321f;
-  --chalk: #f5ecd2;
-  --red: #b64232;
+  --ink: #2a2119;
+  /* A Reynolds 045, which is what everything on paper here is written with. */
+  --ink-blue: #23406f;
+  --ink-blue-soft: rgba(35, 64, 111, .34);
+  /* The teacher's pen, and the stamp pad. */
+  --red: #b6392b;
+  --paper: #eae0c2;
+  --paper-hi: #f7f0d9;
+  --desk: #92603c;
+  --desk-dark: #55301c;
+  --chalk: #f0ead6;
+  --chalk-yellow: #efd071;
+  --board: #2d4239;
+  --gold: #f1c04b;
+
+  --print: Georgia, "Tiro Devanagari Hindi", "Noto Serif Devanagari", "Times New Roman", serif;
+  --stamp: "Anton", "Arial Narrow", Arial, sans-serif;
+  --hand: "Patrick Hand", "Segoe Print", "Bradley Hand", cursive;
+
+  /* One grain, reused everywhere: on the desk, on every sheet of paper, and
+     as the mask that makes the rubber stamp look like it ran out of ink. */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='4'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23g)'/%3E%3C/svg%3E");
+  --distress: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150'%3E%3Cfilter id='d'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.12' numOctaves='3'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1.1 1.42'/%3E%3C/filter%3E%3Crect width='150' height='150' filter='url(%23d)'/%3E%3C/svg%3E");
 }
 
 * { box-sizing: border-box; }
 
 html { min-height: 100%; background: var(--desk-dark); }
 
+/* The desk. Planks, grain, two knots, and the light coming in from the window
+   on the left the way it did in every afternoon class. */
 body {
   min-height: 100vh;
   margin: 0;
   color: var(--ink);
-  font-family: Georgia, "Times New Roman", serif;
-  background:
-    linear-gradient(90deg, transparent 0 8%, rgba(67, 32, 15, .13) 8.2%, transparent 8.7% 51%, rgba(255,255,255,.045) 51.2%, transparent 51.7% 86%, rgba(61,27,11,.13) 86.2%, transparent 86.7%),
-    repeating-linear-gradient(2deg, rgba(75,38,19,.08) 0 1px, transparent 1px 7px),
-    linear-gradient(180deg, #9c6340, #7a452a 58%, #65371f);
+  font-family: var(--print);
+  background-color: #7a452a;
+  background-image:
+    var(--grain),
+    linear-gradient(90deg, transparent 0 7.6%, rgba(50, 22, 9, .38) 7.8% 8.1%, rgba(255, 226, 180, .07) 8.2% 8.5%, transparent 8.7% 50.8%, rgba(50, 22, 9, .34) 51% 51.3%, rgba(255, 226, 180, .07) 51.4% 51.7%, transparent 51.9% 85.8%, rgba(50, 22, 9, .38) 86% 86.3%, rgba(255, 226, 180, .07) 86.4% 86.7%, transparent 86.9%),
+    repeating-linear-gradient(1.4deg, rgba(74, 36, 16, .1) 0 1px, transparent 1px 6px),
+    repeating-linear-gradient(-.6deg, rgba(255, 220, 170, .05) 0 1px, transparent 1px 13px),
+    radial-gradient(ellipse 34px 12px at 22% 63%, rgba(60, 27, 11, .5), transparent 70%),
+    radial-gradient(ellipse 26px 9px at 71% 24%, rgba(60, 27, 11, .42), transparent 70%),
+    linear-gradient(178deg, #a06a44, #7c4729 55%, #5f3320);
+  background-size: 140px 140px, auto, auto, auto, auto, auto, auto;
+  background-blend-mode: overlay, normal, normal, normal, normal, normal, normal;
   overscroll-behavior: none;
 }
 
-button { font: inherit; }
-button:focus-visible { outline: 3px solid #fff3a8; outline-offset: 4px; }
+/* The corners of the room, always a bit darker than the middle of the desk. */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+  background: radial-gradient(ellipse 82% 76% at 50% 46%, transparent 46%, rgba(26, 12, 4, .5) 100%);
+}
 
-.setup-shell { width: min(1160px, 100%); min-height: 100vh; margin: auto; padding: 30px clamp(18px, 5vw, 58px) 24px; overflow: hidden; }
-.masthead { position: relative; text-align: center; color: var(--chalk); margin: 0 auto 26px; }
-.rule-line { display: flex; align-items: center; justify-content: center; gap: 18px; font: 700 10px/1.2 Arial, sans-serif; letter-spacing: .24em; opacity: .8; }
-.rule-line::before, .rule-line::after { content: ""; width: 58px; border-top: 1px solid currentColor; }
-.masthead h1 { margin: 5px 0 4px; font: 900 clamp(53px, 9vw, 92px)/.68 Georgia, serif; letter-spacing: -.075em; text-transform: uppercase; text-shadow: 3px 4px 0 rgba(54,24,12,.35); transform: rotate(-1deg); }
-.masthead h1 em { color: #f1c14d; font-size: .8em; font-style: italic; letter-spacing: -.04em; }
-.masthead p { margin: 12px 0 0; font: italic 17px/1.3 Georgia, serif; opacity: .9; }
-.masthead p::before, .masthead p::after { content: " ~ "; }
+button { font: inherit; color: inherit; }
+button:focus-visible { outline: 3px solid var(--chalk-yellow); outline-offset: 4px; }
 
-.challenge-note { position: relative; width: min(330px, 90%); margin: -4px auto 26px; padding: 13px 20px 12px; text-align: center; background: #f4e49c; color: #342616; box-shadow: 3px 5px 8px rgba(47,24,12,.3); transform: rotate(.7deg); }
-.challenge-note .pin { position: absolute; top: -6px; left: 50%; width: 12px; height: 12px; border-radius: 50%; background: #b23d2e; box-shadow: 0 2px 2px #713228; }
-.challenge-note strong { display: block; font-size: 25px; }
-.challenge-note small { font: 700 10px/1.2 Arial, sans-serif; letter-spacing: .08em; text-transform: uppercase; opacity: .72; }
-.expired-note { width: min(440px, 92%); margin: -6px auto 22px; padding: 10px 15px; color: #532117; background: #efc0a4; text-align: center; font: italic 13px Georgia, serif; box-shadow: 3px 4px 0 rgba(49,22,10,.25); transform: rotate(-.5deg); }
+/* --------------------------------------------------------------------------
+   The bell switch
+   -------------------------------------------------------------------------- */
 
-.setup-block { position: relative; margin-top: 24px; }
-.section-heading { display: flex; align-items: center; gap: 10px; color: var(--chalk); border-bottom: 1px solid rgba(246,233,205,.35); padding-bottom: 8px; }
-.section-heading b { display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid currentColor; border-radius: 50%; font: 700 10px Arial, sans-serif; transform: rotate(-7deg); }
-.section-heading h2 { margin: 0; font-size: 18px; text-transform: uppercase; letter-spacing: .08em; }
-.pencil-note { margin-left: auto; font: italic 13px "Comic Sans MS", cursive; opacity: .8; transform: rotate(-2deg); }
+.sound-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  border: 1px solid rgba(249, 238, 211, .4);
+  border-radius: 999px;
+  padding: 6px 12px 6px 8px;
+  color: rgba(249, 238, 211, .82);
+  background: rgba(52, 26, 13, .35);
+  font: 400 10px/1 var(--stamp);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: color .15s ease, border-color .15s ease, background .15s ease;
+}
+.sound-toggle .bell-mark { font-size: 12px; line-height: 1; filter: saturate(.85); }
+.sound-toggle[aria-pressed="true"] { color: var(--chalk-yellow); border-color: rgba(239, 208, 113, .75); background: rgba(90, 55, 20, .4); }
+.sound-toggle:hover { border-color: rgba(249, 238, 211, .8); }
+.corner-toggle { position: absolute; z-index: 22; top: max(16px, env(safe-area-inset-top)); right: clamp(14px, 3vw, 30px); }
 
-.format-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; width: min(760px, 100%); margin: 14px auto 0; color: var(--chalk); border: 1px solid rgba(246,233,205,.65); box-shadow: 3px 4px 0 rgba(49,22,10,.25); }
-.format { position: relative; border: 0; border-right: 1px solid rgba(246,233,205,.5); padding: 11px 9px 9px; background: rgba(69,35,21,.16); color: inherit; cursor: pointer; transition: background .12s ease, color .12s ease; }
+/* --------------------------------------------------------------------------
+   The passed chit
+   Anything the room says to you arrives on a torn-off scrap, because that is
+   how a message reached you in a class you were not allowed to talk in.
+   -------------------------------------------------------------------------- */
+
+.chit {
+  position: absolute;
+  z-index: 24;
+  max-width: min(280px, 58vw);
+  padding: 11px 15px 13px;
+  color: var(--ink-blue);
+  background-color: var(--paper);
+  background-image: var(--grain), repeating-linear-gradient(transparent 0 17px, var(--ink-blue-soft) 17px 18px);
+  background-size: 140px 140px, auto;
+  background-position: 0 0, 0 10px;
+  background-blend-mode: multiply, normal;
+  font: 400 clamp(14px, 3.6vw, 17px)/18px var(--hand);
+  box-shadow: 0 2px 3px rgba(20, 12, 4, .4), 0 10px 22px rgba(20, 12, 4, .42);
+  transform: rotate(-2deg);
+  pointer-events: none;
+  clip-path: polygon(
+    0 5px, 14% 0, 27% 6px, 41% 1px, 55% 5px, 68% 0, 82% 6px, 100% 2px,
+    100% calc(100% - 5px), 84% 100%, 70% calc(100% - 6px), 56% calc(100% - 1px),
+    43% calc(100% - 6px), 29% 100%, 15% calc(100% - 5px), 0 calc(100% - 1px)
+  );
+  animation: chit-in .22s cubic-bezier(.2, 1.1, .4, 1);
+}
+@keyframes chit-in { from { opacity: 0; transform: rotate(-6deg) translateY(8px) scale(.94); } }
+.setup-chit { top: 74px; left: clamp(14px, 5vw, 60px); }
+.play-chit { top: 66px; left: clamp(14px, 6vw, 90px); }
+.gameover-chit { top: 74px; left: clamp(14px, 6vw, 90px); }
+
+/* --------------------------------------------------------------------------
+   Setup
+   -------------------------------------------------------------------------- */
+
+.setup-shell { position: relative; display: flex; flex-direction: column; justify-content: center; width: min(1160px, 100%); min-height: 100vh; margin: auto; padding: 34px clamp(18px, 5vw, 58px) 30px; overflow-x: hidden; }
+
+/* Somebody carved this into the desk in 1998 and nobody ever sanded it out. */
+.setup-shell::after {
+  content: "SACHIN ♥";
+  position: absolute;
+  left: 2.5%;
+  top: 7%;
+  color: rgba(38, 16, 5, .32);
+  font: 400 clamp(18px, 2.2vw, 27px) var(--hand);
+  letter-spacing: .05em;
+  text-shadow: 0 1px 0 rgba(255, 219, 168, .16);
+  transform: rotate(-8deg);
+  pointer-events: none;
+}
+/* Only when there is bare desk on the left to carve it into. */
+@media (max-width: 1140px) { .setup-shell::after { display: none; } }
+
+/* The board at the front of the room. Everything announced to a class is
+   announced here, in chalk, by somebody who is not looking at you. */
+.blackboard {
+  position: relative;
+  width: min(700px, 100%);
+  margin: 0 auto 30px;
+  padding: 11px 11px 0;
+  background-image: repeating-linear-gradient(92deg, rgba(74, 40, 18, .22) 0 2px, transparent 2px 9px), linear-gradient(#9c6a41, #6d4023);
+  border-radius: 3px;
+  box-shadow: 0 3px 0 rgba(48, 24, 10, .5), 0 16px 26px rgba(31, 14, 5, .45);
+}
+.board-face {
+  position: relative;
+  padding: 20px 24px 26px;
+  overflow: hidden;
+  color: var(--chalk);
+  text-align: center;
+  background-color: var(--board);
+  background-image: var(--grain), radial-gradient(ellipse 70% 60% at 30% 30%, rgba(255, 255, 255, .05), transparent 70%);
+  background-size: 140px 140px, auto;
+  background-blend-mode: soft-light, normal;
+  border: 1px solid #1b2822;
+  box-shadow: inset 0 0 70px rgba(0, 0, 0, .55), inset 0 2px 0 rgba(0, 0, 0, .4);
+}
+/* The half-hearted wipe from last period. */
+.board-smudge {
+  position: absolute;
+  inset: 12% -6% auto -6%;
+  height: 46%;
+  background: linear-gradient(94deg, rgba(226, 232, 214, .09), rgba(226, 232, 214, .16) 40%, transparent 72%);
+  filter: blur(7px);
+  transform: rotate(-2.2deg);
+  pointer-events: none;
+}
+.board-date {
+  display: block;
+  font: 400 clamp(8px, 1.1vw, 10px) var(--stamp);
+  letter-spacing: .22em;
+  text-transform: uppercase;
+  color: rgba(240, 234, 214, .58);
+}
+.board-face h1 {
+  position: relative;
+  margin: 10px 0 4px;
+  font: 700 clamp(50px, 8.6vw, 86px)/.72 var(--print);
+  letter-spacing: -.055em;
+  text-transform: uppercase;
+  /* Chalk does not have edges; it has dust around it. */
+  text-shadow: 0 0 14px rgba(255, 255, 255, .18), 0 2px 0 rgba(0, 0, 0, .28);
+  transform: rotate(-1deg);
+}
+.board-face h1 em { color: var(--chalk-yellow); font-size: .82em; font-style: italic; letter-spacing: -.03em; text-shadow: 0 0 16px rgba(239, 208, 113, .3), 0 2px 0 rgba(0, 0, 0, .3); }
+.board-face p { position: relative; margin: 14px 0 0; font: 400 clamp(15px, 2vw, 19px) var(--hand); color: rgba(240, 234, 214, .88); }
+.board-face p::before, .board-face p::after { content: " ~ "; opacity: .6; }
+/* The ledge, with what was left on it. */
+.board-tray { position: relative; display: flex; align-items: center; gap: 8px; height: 13px; padding: 0 26px; background-image: linear-gradient(#b07a4c, #7c4826 60%, #5b3218); border-radius: 0 0 3px 3px; box-shadow: 0 4px 8px rgba(31, 14, 5, .4); }
+.chalk-stick { width: 34px; height: 5px; border-radius: 3px; background: linear-gradient(#fbf7ea, #cfc8b0); box-shadow: 0 1px 1px rgba(40, 20, 8, .5); transform: translateY(-3px) rotate(-1deg); }
+.chalk-stick.short { width: 17px; background: linear-gradient(#f6ecb9, #cfbf85); transform: translateY(-3px) rotate(2deg); }
+.duster { width: 40px; height: 9px; margin-left: auto; border-radius: 2px; background: linear-gradient(#4d4a45 0 55%, #2f2c28 55%); box-shadow: 0 1px 2px rgba(30, 15, 6, .55); transform: translateY(-4px) rotate(-1deg); }
+
+.challenge-note { position: relative; width: min(330px, 90%); margin: 0 auto 26px; padding: 14px 20px 13px; text-align: center; color: #3a2a16; background-color: #f2dd8f; background-image: var(--grain); background-size: 140px 140px; background-blend-mode: multiply; box-shadow: 3px 5px 10px rgba(47, 24, 12, .35); transform: rotate(.7deg); }
+.challenge-note .pin { position: absolute; top: -6px; left: 50%; width: 13px; height: 13px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #d9614f, #a5301f); box-shadow: 0 3px 3px rgba(60, 25, 15, .5); }
+.challenge-note strong { display: block; font: 400 26px/1 var(--stamp); letter-spacing: .01em; }
+.challenge-note small { font: 400 9px var(--stamp); letter-spacing: .12em; text-transform: uppercase; opacity: .68; }
+.expired-note { width: min(440px, 92%); margin: -6px auto 22px; padding: 11px 15px; color: #562318; background: #eec0a4; text-align: center; font: 400 15px var(--hand); box-shadow: 3px 4px 0 rgba(49, 22, 10, .25); transform: rotate(-.5deg); }
+
+.setup-block { position: relative; margin-top: 26px; }
+.section-heading { display: flex; align-items: center; gap: 10px; color: var(--chalk); border-bottom: 1px solid rgba(246, 233, 205, .3); padding-bottom: 8px; }
+.section-heading b { display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid currentColor; border-radius: 50%; font: 400 11px/1 var(--stamp); transform: rotate(-7deg); }
+.section-heading h2 { margin: 0; font: 400 clamp(15px, 2vw, 19px) var(--stamp); text-transform: uppercase; letter-spacing: .1em; }
+.pencil-note { margin-left: auto; font: 400 clamp(13px, 1.6vw, 16px) var(--hand); color: rgba(246, 233, 205, .72); transform: rotate(-1.5deg); }
+
+/* The timetable strip on the noticeboard. */
+.format-strip { display: grid; grid-template-columns: repeat(4, 1fr); width: min(760px, 100%); margin: 16px auto 0; color: var(--chalk); border: 1px solid rgba(246, 233, 205, .55); box-shadow: 3px 4px 0 rgba(49, 22, 10, .28); }
+.format { position: relative; border: 0; border-right: 1px solid rgba(246, 233, 205, .4); padding: 12px 9px 10px; background: rgba(69, 35, 21, .18); cursor: pointer; transition: background .12s ease, color .12s ease; }
 .format:last-child { border-right: 0; }
-.format strong { display: block; font: 900 18px/1.1 Arial, sans-serif; text-transform: uppercase; }
-.format span { display: block; margin-top: 3px; font: 9px/1.2 Arial, sans-serif; letter-spacing: .02em; opacity: .8; }
+.format:hover:not(:disabled):not(.selected) { background: rgba(120, 70, 40, .3); }
+.format strong { display: block; font: 400 clamp(15px, 2.2vw, 20px)/1.1 var(--stamp); text-transform: uppercase; letter-spacing: .04em; }
+.format span { display: block; margin-top: 4px; font: 400 clamp(11px, 1.4vw, 13px)/1.2 var(--hand); opacity: .82; }
 .format.selected { background: var(--chalk); color: #5b321e; }
-.format.selected::after { content: "✓"; position: absolute; top: -8px; right: 5px; color: #efbd3d; font: 900 18px "Comic Sans MS", cursive; transform: rotate(12deg); }
-.format:disabled { cursor: default; opacity: .35; }
-.nemesis-line { display: grid; grid-template-columns: auto minmax(100px, 180px) auto; align-items: end; justify-content: center; gap: 9px; width: min(650px, 100%); margin: 14px auto 0; color: rgba(249,238,211,.85); font: italic 13px Georgia, serif; }
-.nemesis-line input { min-width: 0; border: 0; border-bottom: 1px solid rgba(249,238,211,.8); border-radius: 0; padding: 2px 5px; outline: 0; color: #f1c04b; background: transparent; font: 700 18px "Comic Sans MS", cursive; transform: rotate(-1deg); }
-.nemesis-line input:focus { border-bottom-width: 2px; }
-.nemesis-line small { font-size: 10px; opacity: .66; }
+/* Ticked by somebody who has a red pen and enjoys it. */
+.format.selected::after { content: "✓"; position: absolute; top: -12px; right: 3px; color: var(--red); font: 400 30px/1 var(--hand); transform: rotate(9deg); text-shadow: 0 1px 0 rgba(255, 240, 210, .3); }
+.format:disabled { cursor: default; opacity: .32; }
 
-.book-shelf { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); align-items: end; gap: clamp(9px, 1.5vw, 20px); padding: 24px 10px 0; min-height: 230px; }
-.book-cover { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; aspect-ratio: .69; max-height: 205px; min-height: 150px; padding: 17px 10px 14px 17px; overflow: hidden; border: 0; border-radius: 2px 5px 5px 1px; background: #a94d36; color: #f9e8bd; box-shadow: inset 6px 0 rgba(0,0,0,.17), inset 9px 0 rgba(255,255,255,.07), 5px 8px 0 #d7c597, 8px 11px 10px rgba(39,18,9,.4); cursor: pointer; transform-origin: bottom; transition: transform .13s ease, filter .13s ease; }
-.book-cover::before { content: ""; position: absolute; inset: 6px; border: 1px solid rgba(255,244,206,.55); pointer-events: none; }
-.book-cover::after { content: ""; position: absolute; inset: 0; opacity: .24; background: repeating-linear-gradient(82deg, transparent 0 13px, rgba(45,18,9,.15) 14px 15px), radial-gradient(circle at 80% 22%, rgba(255,255,255,.8), transparent 3%); mix-blend-mode: multiply; pointer-events: none; }
-.book-cover:hover { transform: translateY(-10px) rotate(-1deg); filter: brightness(1.04); }
-.book-spine { position: absolute; inset: 0 auto 0 0; width: 12px; background: rgba(45,20,10,.18); border-right: 1px solid rgba(255,255,255,.18); }
-.book-title { max-width: 100%; font: 900 clamp(14px, 1.6vw, 21px)/1.02 Georgia, serif; text-transform: uppercase; letter-spacing: -.03em; text-align: center; text-shadow: 1px 2px rgba(45,18,9,.24); z-index: 1; }
-.book-subtitle { max-width: 100%; margin-top: 7px; font: italic 9px/1.2 Georgia, serif; opacity: .88; z-index: 1; }
-.book-pages { position: absolute; bottom: 12px; font: 700 8px/1 Arial, sans-serif; text-transform: uppercase; letter-spacing: .1em; opacity: .8; z-index: 1; }
-.book-grade { position: absolute; top: 12px; right: 9px; font: italic 10px "Comic Sans MS", cursive; transform: rotate(7deg); opacity: .76; }
-.book-mark { margin: 13px 0 2px; font-size: 22px; line-height: 1; z-index: 1; }
-.book-cover.hindi { background: #b54332; color: #f7db9c; transform: rotate(-2deg); }
-.book-cover.social { background: #39695e; color: #f0dfae; transform: rotate(1deg); }
-.book-cover.maths { background: #255579; color: #f7e7c0; transform: rotate(-.7deg); }
-.book-cover.maths .book-title { width: 100%; font-size: clamp(9px, 1.15vw, 15px); letter-spacing: -.055em; }
-.book-cover.science { background: #6f7639; color: #f6e9b8; transform: rotate(1.5deg); }
-.book-cover.english { background: #a9632e; color: #f4e6c2; transform: rotate(-1deg); }
-.book-cover.rough { color: #345888; background: repeating-linear-gradient(0deg, transparent 0 15px, rgba(76,113,158,.24) 16px 17px), #e6dac0; transform: rotate(2.5deg); }
+.nemesis-line { display: grid; grid-template-columns: auto minmax(100px, 190px) auto; align-items: end; justify-content: center; gap: 10px; width: min(650px, 100%); margin: 16px auto 0; color: rgba(249, 238, 211, .82); font: 400 clamp(14px, 1.7vw, 17px) var(--hand); }
+.nemesis-line input { min-width: 0; border: 0; border-bottom: 1px solid rgba(249, 238, 211, .7); border-radius: 0; padding: 2px 5px; outline: 0; color: var(--chalk-yellow); background: transparent; font: 400 21px var(--hand); transform: rotate(-1deg); }
+.nemesis-line input:focus { border-bottom-width: 2px; border-bottom-color: var(--chalk-yellow); }
+.nemesis-line small { font: 400 12px var(--hand); opacity: .6; }
+
+/* --------------------------------------------------------------------------
+   The shelf
+   -------------------------------------------------------------------------- */
+
+.book-shelf { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); align-items: end; gap: clamp(9px, 1.5vw, 20px); padding: 26px 10px 0; min-height: 240px; }
+.book-cover {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  aspect-ratio: .69;
+  max-height: 218px;
+  min-height: 162px;
+  padding: 16px 10px 11px 20px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 2px 5px 5px 1px;
+  background-color: #a94d36;
+  color: #f9e8bd;
+  box-shadow: inset 7px 0 rgba(0, 0, 0, .2), inset 10px 0 rgba(255, 255, 255, .07), 5px 8px 0 #d7c597, 8px 12px 12px rgba(39, 18, 9, .42);
+  cursor: pointer;
+  transform-origin: bottom;
+  transition: transform .16s cubic-bezier(.3, 1.2, .5, 1), filter .16s ease, box-shadow .16s ease;
+}
+/* Board covers were cloth-textured and always a bit foxed at the edges. */
+.book-cover::before { content: ""; position: absolute; inset: 7px 7px 7px 15px; border: 1px solid rgba(255, 244, 206, .45); pointer-events: none; }
+.book-cover::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: .3;
+  background-image: var(--grain), repeating-linear-gradient(84deg, transparent 0 12px, rgba(45, 18, 9, .18) 13px 14px), radial-gradient(circle at 78% 18%, rgba(255, 255, 255, .55), transparent 26%);
+  background-size: 140px 140px, auto, auto;
+  mix-blend-mode: multiply;
+}
+.book-cover:hover { transform: translateY(-12px) rotate(-1deg); filter: brightness(1.05); box-shadow: inset 7px 0 rgba(0, 0, 0, .2), inset 10px 0 rgba(255, 255, 255, .07), 6px 10px 0 #d7c597, 12px 20px 20px rgba(39, 18, 9, .45); }
+.book-cover:active { transform: translateY(-4px) rotate(-.4deg); }
+.book-spine { position: absolute; inset: 0 auto 0 0; width: 13px; background: linear-gradient(90deg, rgba(0, 0, 0, .3), rgba(45, 20, 10, .1)); border-right: 1px solid rgba(255, 255, 255, .16); }
+
+.book-plate { position: relative; z-index: 1; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 0; }
+.book-title { max-width: 100%; font: 700 clamp(13px, 1.55vw, 20px)/1.02 var(--print); text-transform: uppercase; letter-spacing: -.025em; text-align: center; text-shadow: 1px 2px rgba(45, 18, 9, .28); }
+.book-mark { margin: 9px 0 6px; font-size: 18px; line-height: 1; opacity: .9; }
+.book-subtitle { max-width: 100%; font: italic clamp(8px, .85vw, 10px)/1.2 var(--print); text-align: center; opacity: .85; }
+.book-pages { position: absolute; top: 9px; left: 20px; z-index: 1; font: 400 7px var(--stamp); letter-spacing: .14em; text-transform: uppercase; opacity: .6; }
+/* Written on the cover in marker, in defiance of the label below it. */
+.book-doodle { position: absolute; top: 8px; right: 8px; z-index: 1; max-width: 62%; font: 400 clamp(10px, 1.05vw, 13px)/1 var(--hand); text-align: right; opacity: .82; transform: rotate(6deg); }
+
+/* The white sticker that went on over the brown paper on day one, before
+   anybody had written a word inside the book. */
+.name-label {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  display: block;
+  padding: 4px 6px 3px;
+  color: #2c4c86;
+  background-color: #f7f3e6;
+  background-image: var(--grain);
+  background-size: 140px 140px;
+  background-blend-mode: multiply;
+  box-shadow: 0 1px 3px rgba(30, 14, 5, .4);
+  transform: rotate(-.9deg);
+}
+.label-row { display: flex; align-items: center; gap: 5px; padding-bottom: 1px; }
+.label-row + .label-row { margin-top: 2px; }
+.label-row b { flex: none; font: 400 6px/1 var(--stamp); letter-spacing: .1em; text-transform: uppercase; color: rgba(44, 76, 134, .55); }
+.label-row i { flex: 1; min-width: 0; border-bottom: 1px solid rgba(44, 76, 134, .3); font: 400 clamp(9px, .95vw, 11px)/1.1 var(--hand); font-style: normal; }
+.scrawl { flex: 1; height: 11px; min-width: 0; border-bottom: 1px solid rgba(44, 76, 134, .3); }
+
+.book-cover.hindi { background-color: #b54332; color: #f7db9c; transform: rotate(-2deg); }
+.book-cover.social { background-color: #39695e; color: #f0dfae; transform: rotate(1deg); }
+.book-cover.maths { background-color: #255579; color: #f7e7c0; transform: rotate(-.7deg); }
+.book-cover.maths .book-title { width: 100%; font-size: clamp(9px, 1.15vw, 15px); letter-spacing: -.05em; }
+.book-cover.science { background-color: #6f7639; color: #f6e9b8; transform: rotate(1.5deg); }
+.book-cover.english { background-color: #a9632e; color: #f4e6c2; transform: rotate(-1deg); }
+/* The rough notebook is not a textbook and never pretended to be. */
+.book-cover.rough { color: #345888; background-color: #e6dac0; background-image: repeating-linear-gradient(0deg, transparent 0 15px, rgba(76, 113, 158, .26) 16px 17px); transform: rotate(2.5deg); }
 .book-cover.rough::before { border-color: #c65a54; border-left-width: 2px; }
-.book-cover.rough .book-title { font-family: "Comic Sans MS", cursive; font-style: italic; }
-.shelf-edge { height: 18px; margin: 0 -15px; background: linear-gradient(#bc7a4d, #6e3b23 45%, #4e2818); box-shadow: 0 9px 12px rgba(37,16,7,.38); transform: perspective(200px) rotateX(-7deg); }
-.desk-footer { display: flex; justify-content: space-between; margin-top: 26px; color: rgba(246,233,205,.65); font: 700 9px Arial, sans-serif; letter-spacing: .16em; text-transform: uppercase; }
-.desk-doodle { font: italic 12px "Comic Sans MS", cursive; letter-spacing: 0; text-transform: none; transform: rotate(-3deg); }
+.book-cover.rough .book-title { font-family: var(--hand); font-weight: 400; font-size: clamp(17px, 2vw, 25px); text-shadow: none; }
+.book-cover.rough .book-doodle { color: var(--red); }
+.book-cover.rough .name-label { background-color: #fbf8ee; }
 
-.play-shell { position: relative; min-height: 100svh; display: grid; grid-template-rows: auto auto 1fr auto; justify-items: center; align-items: center; padding: max(14px, env(safe-area-inset-top)) 20px max(18px, env(safe-area-inset-bottom)); overflow: hidden; }
-.play-topline { align-self: start; width: min(820px, 100%); display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; color: rgba(249,238,211,.8); font: 700 10px Arial, sans-serif; text-transform: uppercase; letter-spacing: .16em; }
-.play-topline button { border: 0; padding: 6px; background: transparent; color: inherit; text-transform: inherit; cursor: pointer; }
-.play-topline button:first-child { justify-self: start; }
-.play-topline .sound-toggle { justify-self: end; border: 1px solid rgba(249,238,211,.38); border-radius: 999px; padding: 6px 9px; letter-spacing: .08em; }
-.play-topline .sound-toggle[aria-pressed="true"] { color: #f1c04b; border-color: #f1c04b; }
-.sound-toggle, .gameover-sound { white-space: nowrap; }
-.classroom-callout { position: absolute; z-index: 20; top: 66px; left: clamp(18px, 8vw, 110px); max-width: min(260px, 36vw); padding: 8px 12px; color: #492718; background: #f0c44e; box-shadow: 3px 4px 0 rgba(49,22,10,.25); font: 700 12px/1.2 "Comic Sans MS", cursive; transform: rotate(-2deg); pointer-events: none; }
-.classroom-callout::after { content: ""; position: absolute; left: 22px; bottom: -8px; border: 8px solid transparent; border-top-color: #f0c44e; border-bottom: 0; transform: rotate(8deg); }
-.scoreboard { position: relative; color: var(--chalk); text-align: center; padding: 4px 30px 10px; transform: rotate(-1deg); }
-.scoreboard::after { content: ""; position: absolute; left: 15%; right: 15%; bottom: 5px; border-top: 2px solid rgba(245,236,210,.62); transform: rotate(-1deg); }
-.score-main { font: 900 clamp(33px, 6vw, 50px)/.9 "Comic Sans MS", cursive; letter-spacing: -.08em; }
-.score-main i { color: #f1c04c; font-style: normal; padding: 0 4px; }
-.score-over { display: block; margin-top: 6px; font: 700 10px Arial, sans-serif; letter-spacing: .15em; text-transform: uppercase; }
-.innings-label { position: absolute; left: 100%; bottom: 13px; white-space: nowrap; font: italic 11px "Comic Sans MS", cursive; color: #f1c04c; }
-.score-copy { position: absolute; z-index: 12; top: 90px; right: clamp(14px, 2.2vw, 38px); width: min(235px, 19vw); max-height: calc(100svh - 125px); overflow: auto; padding: 17px 15px 15px 25px; color: #244b79; background: repeating-linear-gradient(0deg, transparent 0 23px, rgba(62,116,168,.18) 24px 25px), #eee5ca; border: 1px solid #d6c79f; box-shadow: 5px 8px 10px rgba(39,18,9,.28); transform: rotate(1deg); text-align: left; }
-.score-copy::before { content: ""; position: absolute; top: 0; bottom: 0; left: 14px; border-left: 1px solid rgba(192,65,58,.45); }
-.copy-heading { display: flex; flex-direction: column; margin-bottom: 8px; color: #9e372e; font-family: "Comic Sans MS", cursive; }
-.copy-heading strong { font-size: 18px; text-decoration: underline; text-underline-offset: 3px; }
-.copy-heading span { margin-top: 2px; color: #244b79; font-size: 12px; }
-.score-copy section > b { display: block; margin: 7px 0 2px; color: #9e372e; font: 700 11px "Comic Sans MS", cursive; }
-.score-copy p { margin: 0; min-height: 25px; overflow-wrap: anywhere; font: 700 12px/25px "Comic Sans MS", cursive; }
+.shelf-edge { height: 19px; margin: 0 -15px; background-image: repeating-linear-gradient(88deg, rgba(60, 30, 12, .16) 0 2px, transparent 2px 11px), linear-gradient(#c1804f, #6e3b23 45%, #4b2617); box-shadow: 0 10px 14px rgba(37, 16, 7, .42); transform: perspective(200px) rotateX(-7deg); }
+.desk-footer { display: flex; justify-content: space-between; align-items: baseline; margin-top: 28px; color: rgba(246, 233, 205, .55); font: 400 9px var(--stamp); letter-spacing: .18em; text-transform: uppercase; }
+.desk-doodle { font: 400 15px var(--hand); letter-spacing: 0; text-transform: none; transform: rotate(-3deg); }
 
-.open-book { --flip-bend: 7deg; --flip-bend-back: -2.5deg; --flip-lift: 7px; --flip-skew: 0deg; --flip-skew-back: 0deg; --drag-angle: 0deg; --drag-lift: 0px; --drag-skew: 0deg; position: relative; display: grid; grid-template-columns: 1fr 1fr; width: min(780px, 88vw); aspect-ratio: 1.62; max-height: min(57vh, 480px); padding: 0; border: 0; background: transparent; color: var(--ink); filter: drop-shadow(14px 20px 12px rgba(37,17,8,.42)); cursor: grab; touch-action: none; user-select: none; -webkit-tap-highlight-color: transparent; perspective: 1200px; }
+/* --------------------------------------------------------------------------
+   Play
+   -------------------------------------------------------------------------- */
+
+/* minmax(0, 1fr) so the book, which deliberately bleeds past the screen edge,
+   cannot widen the track and push everything else off to the right with it. */
+.play-shell { position: relative; min-height: 100svh; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto 1fr auto; justify-items: center; align-items: center; padding: max(14px, env(safe-area-inset-top)) 20px max(18px, env(safe-area-inset-bottom)); overflow: hidden; }
+.play-topline { align-self: start; width: min(820px, 100%); display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; color: rgba(249, 238, 211, .78); font: 400 10px var(--stamp); text-transform: uppercase; letter-spacing: .18em; }
+.play-topline button:first-child { justify-self: start; border: 0; padding: 6px; background: transparent; text-transform: inherit; letter-spacing: inherit; cursor: pointer; }
+.play-topline .sound-toggle { justify-self: end; }
+
+.scoreboard { position: relative; color: var(--chalk); text-align: center; padding: 4px 30px 12px; transform: rotate(-1deg); }
+.scoreboard::after { content: ""; position: absolute; left: 12%; right: 12%; bottom: 6px; border-top: 2px solid rgba(245, 236, 210, .55); transform: rotate(-.8deg); }
+.score-main { font: 400 clamp(38px, 6.4vw, 58px)/.86 var(--stamp); letter-spacing: .01em; text-shadow: 0 0 18px rgba(255, 255, 255, .12), 2px 3px 0 rgba(45, 20, 8, .3); }
+.score-main i { color: var(--chalk-yellow); font-style: normal; padding: 0 5px; }
+.score-over { display: block; margin-top: 8px; font: 400 10px var(--stamp); letter-spacing: .2em; text-transform: uppercase; opacity: .78; }
+.innings-label { position: absolute; left: 100%; bottom: 15px; white-space: nowrap; font: 400 14px var(--hand); color: var(--chalk-yellow); }
+
+/* The maths register, turned sideways and used as a scorebook. */
+.score-copy {
+  position: absolute;
+  z-index: 12;
+  top: 92px;
+  right: clamp(14px, 2.2vw, 38px);
+  width: min(240px, 20vw);
+  max-height: calc(100svh - 130px);
+  overflow: auto;
+  padding: 17px 15px 15px 28px;
+  color: var(--ink-blue);
+  text-align: left;
+  background-color: #eee5ca;
+  background-image: var(--grain), repeating-linear-gradient(0deg, transparent 0 23px, var(--ink-blue-soft) 24px 25px);
+  background-size: 140px 140px, auto;
+  background-blend-mode: multiply, normal;
+  border: 1px solid #d6c79f;
+  box-shadow: 5px 9px 14px rgba(39, 18, 9, .32);
+  transform: rotate(1deg);
+}
+/* The red margin nobody was allowed to write past. */
+.score-copy::before { content: ""; position: absolute; top: 0; bottom: 0; left: 18px; border-left: 1px solid rgba(192, 65, 58, .5); }
+/* Three holes, punched slightly off-centre the way a hand-cranked punch did. */
+.punch-holes {
+  position: absolute;
+  left: 6px;
+  top: 0;
+  bottom: 0;
+  width: 12px;
+  pointer-events: none;
+  background-image:
+    radial-gradient(circle 5px at 52% 21%, rgba(52, 32, 14, .62) 0 78%, rgba(255, 248, 228, .5) 82% 92%, transparent 94%),
+    radial-gradient(circle 5px at 48% 50%, rgba(52, 32, 14, .62) 0 78%, rgba(255, 248, 228, .5) 82% 92%, transparent 94%),
+    radial-gradient(circle 5px at 52% 79%, rgba(52, 32, 14, .62) 0 78%, rgba(255, 248, 228, .5) 82% 92%, transparent 94%);
+}
+.copy-heading { display: flex; flex-direction: column; margin-bottom: 8px; font-family: var(--hand); color: var(--red); }
+.copy-heading strong { font: 400 20px/1.1 var(--hand); text-decoration: underline; text-underline-offset: 3px; }
+.copy-heading span { margin-top: 3px; color: var(--ink-blue); font-size: 14px; }
+.score-copy section > b { display: block; margin: 8px 0 2px; color: var(--red); font: 400 13px var(--hand); }
+.score-copy p { margin: 0; min-height: 25px; overflow-wrap: anywhere; font: 400 15px/25px var(--hand); }
+
+/* --------------------------------------------------------------------------
+   The book itself
+   -------------------------------------------------------------------------- */
+
+.open-book { --flip-bend: 7deg; --flip-bend-back: -2.5deg; --flip-lift: 7px; --flip-skew: 0deg; --flip-skew-back: 0deg; --drag-angle: 0deg; --drag-lift: 0px; --drag-skew: 0deg; position: relative; display: grid; grid-template-columns: 1fr 1fr; width: min(780px, 88vw); aspect-ratio: 1.62; max-height: min(57vh, 480px); padding: 0; border: 0; background: transparent; color: var(--ink); filter: drop-shadow(14px 22px 14px rgba(37, 17, 8, .45)); cursor: grab; touch-action: none; user-select: none; -webkit-tap-highlight-color: transparent; perspective: 1200px; }
 .open-book:active { cursor: grabbing; }
-.page { position: relative; display: block; overflow: hidden; padding: 8% 9%; background-color: var(--paper-light); background-image: repeating-linear-gradient(0deg, rgba(66,48,29,.035) 0 1px, transparent 1px 5px), radial-gradient(circle at 12% 18%, rgba(124,90,42,.09), transparent 22%); border: 1px solid #d0bd8d; }
-.left-page { border-radius: 10px 2px 2px 8px; box-shadow: inset -15px 0 20px rgba(86,59,26,.12); transform: rotateY(2deg); }
-.right-page { border-radius: 2px 10px 8px 2px; box-shadow: inset 15px 0 20px rgba(86,59,26,.12); transform: rotateY(-2deg); }
-.page::before { content: ""; position: absolute; inset: 7px; border: 1px solid rgba(96,67,35,.12); }
+.page { position: relative; display: block; overflow: hidden; padding: 8% 9%; background-color: var(--paper-hi); background-image: var(--grain), repeating-linear-gradient(0deg, rgba(66, 48, 29, .04) 0 1px, transparent 1px 5px), radial-gradient(circle at 12% 18%, rgba(124, 90, 42, .1), transparent 24%); background-size: 140px 140px, auto, auto; background-blend-mode: multiply, normal, normal; border: 1px solid #d0bd8d; }
+.left-page { border-radius: 10px 2px 2px 8px; box-shadow: inset -15px 0 20px rgba(86, 59, 26, .13); transform: rotateY(2deg); }
+.right-page { border-radius: 2px 10px 8px 2px; box-shadow: inset 15px 0 20px rgba(86, 59, 26, .13); transform: rotateY(-2deg); }
+.page::before { content: ""; position: absolute; inset: 7px; border: 1px solid rgba(96, 67, 35, .12); }
 .page-stack { position: absolute; top: 2%; bottom: -3%; width: 49.5%; background: repeating-linear-gradient(0deg, #d3c18f 0 1px, #e8dbb8 1px 3px); border-radius: 9px; }
 .stack-left { left: -1.5%; transform: rotate(-.8deg); }
 .stack-right { right: -1.5%; transform: rotate(.8deg); }
-.gutter { position: absolute; z-index: 8; top: 1%; bottom: 0; left: calc(50% - 8px); width: 16px; background: linear-gradient(90deg, transparent, rgba(54,37,19,.2), rgba(255,255,255,.35), rgba(54,37,19,.2), transparent); pointer-events: none; }
-.running-head { display: block; border-bottom: 1px solid rgba(70,50,29,.25); padding-bottom: 7px; font: 700 8px Arial, sans-serif; letter-spacing: .15em; text-transform: uppercase; opacity: .62; }
-.lesson-number { display: block; margin-top: 10%; font: italic 9px/1.2 Georgia, serif; opacity: .58; }
-.lesson-title { display: block; margin-top: 3%; font: 700 clamp(16px, 2.5vw, 27px)/1.1 Georgia, serif; }
-.page-copy { display: block; width: 88%; margin-top: 8%; text-align: left; font: clamp(8px, 1.25vw, 12px)/1.65 Georgia, serif; opacity: .72; }
-.page-copy span { display: block; padding: 3px 0 2px; border-bottom: 1px solid rgba(67,53,35,.2); }
-.open-book.rough .page-copy { color: #315c88; font-family: "Comic Sans MS", cursive; transform: rotate(-1deg); }
-.open-book.hindi .page-copy { font-family: Georgia, "Noto Serif Devanagari", serif; font-size: clamp(9px, 1.35vw, 13px); }
-.margin-scribble { position: absolute; right: 8%; bottom: 20%; font: italic clamp(10px, 1.5vw, 15px) "Comic Sans MS", cursive; color: #365b8d; transform: rotate(-8deg); }
-.tiny-page { position: absolute; left: 50%; bottom: 4%; transform: translateX(-50%); font: 10px Arial, sans-serif; opacity: .55; }
+.gutter { position: absolute; z-index: 8; top: 1%; bottom: 0; left: calc(50% - 8px); width: 16px; background: linear-gradient(90deg, transparent, rgba(54, 37, 19, .22), rgba(255, 255, 255, .35), rgba(54, 37, 19, .22), transparent); pointer-events: none; }
+.running-head { display: block; border-bottom: 1px solid rgba(70, 50, 29, .25); padding-bottom: 7px; font: 400 8px var(--stamp); letter-spacing: .18em; text-transform: uppercase; opacity: .55; }
+.lesson-number { display: block; margin-top: 10%; font: italic 10px/1.2 var(--print); opacity: .55; }
+.lesson-title { display: block; margin-top: 3%; font: 700 clamp(16px, 2.5vw, 27px)/1.1 var(--print); }
+.page-copy { display: block; width: 88%; margin-top: 8%; text-align: left; font: clamp(8px, 1.25vw, 12px)/1.65 var(--print); opacity: .72; }
+.page-copy span { display: block; padding: 3px 0 2px; border-bottom: 1px solid rgba(67, 53, 35, .18); }
+.open-book.rough .page-copy { color: var(--ink-blue); font-family: var(--hand); font-size: clamp(11px, 1.5vw, 15px); opacity: .85; transform: rotate(-1deg); }
+.open-book.hindi .page-copy { font-size: clamp(9px, 1.35vw, 13px); }
+.margin-scribble { position: absolute; right: 8%; bottom: 20%; font: 400 clamp(12px, 1.7vw, 17px) var(--hand); color: var(--ink-blue); transform: rotate(-8deg); }
+.tiny-page { position: absolute; left: 50%; bottom: 4%; transform: translateX(-50%); font: 10px var(--print); opacity: .5; }
+
 .ball-result { position: absolute; inset: 18% 8% 12%; display: flex; flex-direction: column; align-items: center; justify-content: center; transform: rotate(-3deg); }
-.ball-result small { font: italic 11px Georgia, serif; opacity: .7; }
-.ball-result b { font: 900 clamp(55px, 10vw, 105px)/.85 Georgia, serif; letter-spacing: -.07em; }
-.ball-result em { margin-top: 8%; color: #b3372c; font: 900 clamp(22px, 4vw, 43px)/1 "Comic Sans MS", cursive; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
+.ball-result small { font: italic 11px var(--print); opacity: .65; }
+.ball-result b { font: 700 clamp(55px, 10vw, 105px)/.85 var(--print); letter-spacing: -.06em; animation: page-land .34s cubic-bezier(.2, 1.4, .4, 1); }
+@keyframes page-land { from { opacity: 0; transform: translateY(-9px) scale(.9); } }
+.ball-result em { margin-top: 8%; color: var(--red); font: 400 clamp(26px, 4.6vw, 48px)/1 var(--hand); font-style: normal; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
 .ball-result.runs em { color: #27634d; }
 .flip-prompt { position: absolute; inset: 24% 10% 16%; display: flex; flex-direction: column; align-items: center; justify-content: center; transform: rotate(-3deg); }
-.flip-prompt b { font: 900 clamp(36px, 7vw, 70px)/1 "Comic Sans MS", cursive; color: #b03d31; text-decoration: underline; text-decoration-thickness: 2px; }
-.flip-prompt small { margin-top: 7%; font: italic clamp(10px, 1.5vw, 15px) Georgia, serif; }
-.flip-prompt i { margin-top: 2%; font-size: clamp(32px, 6vw, 62px); color: #31618c; }
+.flip-prompt b { font: 400 clamp(42px, 8vw, 78px)/1 var(--hand); color: var(--red); text-decoration: underline; text-decoration-thickness: 2px; }
+.flip-prompt small { margin-top: 7%; font: italic clamp(10px, 1.5vw, 15px) var(--print); }
+.flip-prompt i { margin-top: 2%; font-size: clamp(32px, 6vw, 62px); font-style: normal; color: var(--ink-blue); }
 .left-prompt { inset-inline: 8%; }
-.turning-page { position: absolute; z-index: 7; top: 1%; bottom: 0; left: 50%; width: 49%; display: grid; place-items: center; background-color: var(--paper-light); background-image: repeating-linear-gradient(0deg, rgba(66,48,29,.035) 0 1px, transparent 1px 5px); border: 1px solid #cdbb89; border-radius: 3px 10px 8px 3px; transform-origin: left center; transform: rotateY(90deg); opacity: 0; backface-visibility: hidden; box-shadow: -10px 0 15px rgba(53,38,20,.16); }
-.turning-page span { color: #b03d31; font: italic 20px "Comic Sans MS", cursive; transform: rotate(-7deg); }
+
+.turning-page { position: absolute; z-index: 7; top: 1%; bottom: 0; left: 50%; width: 49%; display: grid; place-items: center; background-color: var(--paper-hi); background-image: repeating-linear-gradient(0deg, rgba(66, 48, 29, .035) 0 1px, transparent 1px 5px); border: 1px solid #cdbb89; border-radius: 3px 10px 8px 3px; transform-origin: left center; transform: rotateY(90deg); opacity: 0; backface-visibility: hidden; box-shadow: -10px 0 15px rgba(53, 38, 20, .16); }
+.turning-page span { color: var(--red); font: 400 24px var(--hand); transform: rotate(-7deg); }
 .leaf-back { margin-left: -5px; filter: brightness(.92); }
 .leaf-front { margin-left: 4px; filter: brightness(1.04); }
-.open-book[data-dragging="true"] .leaf-main { transform: rotateY(var(--drag-angle)) skewY(var(--drag-skew)) translateY(calc(var(--drag-lift) * -1)); opacity: 1; box-shadow: calc(var(--drag-lift) * -1) 3px 18px rgba(53,38,20,.3); }
-.open-book.is-flipping .leaf-back { animation: quick-flip 300ms cubic-bezier(.45,.05,.2,1); }
-.open-book.is-flipping .leaf-main { animation: quick-flip 285ms 8ms cubic-bezier(.45,.05,.2,1); }
-.open-book.is-flipping .leaf-front { animation: quick-flip 260ms 25ms cubic-bezier(.45,.05,.2,1); }
+.open-book[data-dragging="true"] .leaf-main { transform: rotateY(var(--drag-angle)) skewY(var(--drag-skew)) translateY(calc(var(--drag-lift) * -1)); opacity: 1; box-shadow: calc(var(--drag-lift) * -1) 3px 18px rgba(53, 38, 20, .3); }
+.open-book.is-flipping .leaf-back { animation: quick-flip 300ms cubic-bezier(.45, .05, .2, 1); }
+.open-book.is-flipping .leaf-main { animation: quick-flip 285ms 8ms cubic-bezier(.45, .05, .2, 1); }
+.open-book.is-flipping .leaf-front { animation: quick-flip 260ms 25ms cubic-bezier(.45, .05, .2, 1); }
 .open-book.is-flipping { pointer-events: none; }
 @keyframes quick-flip {
   0% { transform: rotateY(0) rotateX(0) skewY(0) translateY(0); opacity: 1; }
@@ -154,77 +453,155 @@ button:focus-visible { outline: 3px solid #fff3a8; outline-offset: 4px; }
   68% { transform: rotateY(-139deg) rotateX(var(--flip-bend-back)) skewY(var(--flip-skew-back)) translateY(0); opacity: .88; }
   100% { transform: rotateY(-178deg) rotateX(0) skewY(0) translateY(0); opacity: .4; }
 }
-.play-hint { align-self: end; margin: 8px 0 0; color: rgba(248,237,211,.7); font: italic 12px Georgia, serif; }
+.play-hint { align-self: end; margin: 8px 0 0; color: rgba(248, 237, 211, .68); font: 400 clamp(13px, 1.6vw, 16px) var(--hand); }
 
-.gameover-shell { position: relative; min-height: 100svh; display: grid; grid-template-columns: minmax(280px, 430px) minmax(240px, 330px); align-items: center; justify-content: center; gap: clamp(36px, 8vw, 100px); padding: 28px; }
-.gameover-sound { position: absolute; z-index: 20; top: max(16px, env(safe-area-inset-top)); right: 18px; border: 1px solid rgba(249,238,211,.45); border-radius: 999px; padding: 7px 10px; color: rgba(249,238,211,.8); background: rgba(73,35,19,.2); font: 700 9px Arial, sans-serif; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
-.gameover-sound[aria-pressed="true"] { color: #f1c04b; border-color: #f1c04b; }
-.gameover-callout { top: 70px; left: 55%; }
-.closed-book { position: relative; aspect-ratio: .72; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 35px; color: #f7e6bc; background: #a74735; border-radius: 3px 8px 8px 2px; box-shadow: inset 17px 0 rgba(41,17,8,.18), inset 21px 0 rgba(255,255,255,.06), 10px 13px 0 #dccb9e, 18px 25px 22px rgba(39,18,9,.4); transform: rotate(-2deg); text-align: center; }
-.closed-book::before { content: ""; position: absolute; inset: 14px; border: 2px solid rgba(255,235,186,.55); }
-.closed-book.social { background: #39695e; }.closed-book.maths { background: #255579; }.closed-book.science { background: #6f7639; }.closed-book.english { background: #a9632e; }.closed-book.rough { background: #d7cdb6; color: #345888; }
-.gameover-kicker { z-index: 1; max-width: 92%; text-align: center; font: 900 clamp(16px, 2.4vw, 26px)/1.05 "Comic Sans MS", cursive; color: #f1c04b; transform: rotate(-2deg); }
+/* --------------------------------------------------------------------------
+   Game over
+   -------------------------------------------------------------------------- */
+
+.gameover-shell { position: relative; min-height: 100svh; display: grid; grid-template-columns: minmax(260px, 400px) minmax(280px, 360px); align-items: center; justify-content: center; gap: clamp(30px, 6vw, 82px); padding: 60px 28px 34px; }
+.closed-book { position: relative; aspect-ratio: .72; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 35px; color: #f7e6bc; background-color: #a74735; background-image: var(--grain); background-size: 140px 140px; background-blend-mode: multiply; border-radius: 3px 8px 8px 2px; box-shadow: inset 17px 0 rgba(41, 17, 8, .2), inset 21px 0 rgba(255, 255, 255, .06), 10px 14px 0 #dccb9e, 18px 26px 26px rgba(39, 18, 9, .45); transform: rotate(-2deg); text-align: center; }
+.closed-book::before { content: ""; position: absolute; inset: 14px; border: 2px solid rgba(255, 235, 186, .5); }
+.closed-book.social { background-color: #39695e; } .closed-book.maths { background-color: #255579; } .closed-book.science { background-color: #6f7639; } .closed-book.english { background-color: #a9632e; } .closed-book.rough { background-color: #d7cdb6; color: var(--ink-blue); }
+.gameover-kicker { z-index: 1; max-width: 92%; font: 400 clamp(19px, 2.7vw, 30px)/1.05 var(--hand); color: var(--chalk-yellow); transform: rotate(-2deg); }
+.closed-book.rough .gameover-kicker { color: var(--red); }
 .final-score-block { z-index: 1; display: flex; flex-direction: column; align-items: center; margin-top: 9%; }
-.final-score-block > strong { display: block; font: 900 clamp(70px, 13vw, 125px)/.72 Georgia, serif; letter-spacing: -.1em; }
-.final-score-block > strong i { color: #f1c04b; font-style: normal; }
+.final-score-block > strong { display: block; font: 700 clamp(70px, 13vw, 125px)/.72 var(--print); letter-spacing: -.09em; }
+.final-score-block > strong i { color: var(--chalk-yellow); font-style: normal; }
+.closed-book.rough .final-score-block > strong i { color: var(--red); }
 .comparison { display: block; margin-top: 30px; white-space: nowrap; }
-.comparison, .innings-breakdown { z-index: 1; font: 700 12px Arial, sans-serif; text-transform: uppercase; letter-spacing: .12em; }
+.comparison, .innings-breakdown { z-index: 1; font: 400 11px var(--stamp); text-transform: uppercase; letter-spacing: .16em; opacity: .9; }
 .innings-breakdown { margin-top: 12px; }
-.flames-prize { z-index: 1; margin-top: 18px; padding: 9px 11px; color: #412315; background: #f1c04b; font: 700 9px/1.3 Arial, sans-serif; letter-spacing: .1em; transform: rotate(-1deg); }
-.flames-prize b { display: block; margin-top: 3px; font-size: 11px; letter-spacing: .02em; }
-.closed-mark { position: absolute; right: 30px; bottom: 29px; font: 800 10px/1 Arial, sans-serif; letter-spacing: .08em; text-align: right; opacity: 1; }
+.flames-prize { z-index: 1; margin-top: 20px; padding: 10px 12px; color: #412315; background: var(--chalk-yellow); font: 400 9px/1.4 var(--stamp); letter-spacing: .14em; transform: rotate(-1deg); box-shadow: 3px 4px 0 rgba(44, 21, 9, .3); }
+.flames-prize b { display: block; margin-top: 4px; font: 400 14px var(--hand); letter-spacing: 0; }
+.closed-mark { position: absolute; right: 30px; bottom: 29px; font: 400 9px/1.2 var(--stamp); letter-spacing: .12em; text-align: right; opacity: .85; }
+
+/* The stamp came down on the cover before it came down on the report card,
+   and it never lined up straight. */
+.verdict-stamp {
+  position: absolute;
+  z-index: 3;
+  left: 4%;
+  bottom: 8%;
+  padding: 7px 15px 6px;
+  /* Every stamp in a school was red, whether the news was good or bad. */
+  color: #e0402a;
+  border: 3px double currentColor;
+  border-radius: 3px;
+  transform: rotate(-11deg);
+  /* Some of the ink never made it off the pad. */
+  -webkit-mask-image: var(--distress);
+  mask-image: var(--distress);
+  -webkit-mask-size: 150px 150px;
+  mask-size: 150px 150px;
+  filter: drop-shadow(0 1px 1px rgba(60, 10, 0, .35));
+  animation: stamp-down .32s cubic-bezier(.3, 1.6, .5, 1);
+}
+.verdict-stamp i { display: block; font: 400 clamp(18px, 2.9vw, 30px)/1 var(--stamp); font-style: normal; letter-spacing: .07em; }
+.closed-book.rough .verdict-stamp { color: #cd3520; }
+@keyframes stamp-down { from { opacity: 0; transform: rotate(-11deg) scale(2.4); } 60% { opacity: 1; transform: rotate(-11deg) scale(.96); } }
+
+.gameover-side { display: flex; flex-direction: column; gap: 22px; }
+
+/* Marks out of nothing in particular, signed by nobody. */
+.report-card {
+  position: relative;
+  padding: 18px 20px 16px 32px;
+  color: var(--ink-blue);
+  background-color: var(--paper);
+  background-image: var(--grain), repeating-linear-gradient(0deg, transparent 0 21px, var(--ink-blue-soft) 22px 23px);
+  background-size: 140px 140px, auto;
+  background-blend-mode: multiply, normal;
+  border: 1px solid #cfbf95;
+  box-shadow: 5px 9px 14px rgba(39, 18, 9, .34);
+  transform: rotate(-.7deg);
+}
+.report-card::before { content: ""; position: absolute; top: 0; bottom: 0; left: 22px; border-left: 1px solid rgba(192, 65, 58, .45); }
+.report-card h3 { margin: 0 0 10px; font: 400 clamp(13px, 1.7vw, 16px) var(--stamp); letter-spacing: .18em; text-transform: uppercase; text-align: center; color: var(--ink-blue); }
+.report-card dl { margin: 0; }
+.report-card dl > div { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; height: 23px; }
+.report-card dt { font: 400 15px/23px var(--hand); opacity: .8; }
+.report-card dd { margin: 0; font: 400 17px/23px var(--hand); color: var(--red); }
+.remarks { margin: 12px 0 0; font: 400 15px/21px var(--hand); color: var(--red); }
+.sign { display: block; margin: 20px 0 0 auto; width: 58%; border-top: 1px solid var(--ink-blue-soft); padding-top: 3px; font: 400 11px var(--stamp); letter-spacing: .1em; text-transform: uppercase; text-align: center; opacity: .6; }
+
 .gameover-actions { color: var(--chalk); }
 .gameover-actions button { width: 100%; border: 0; cursor: pointer; text-transform: uppercase; }
-.primary-action { padding: 17px 26px; background: #f1c04b; color: #402313; font: 900 16px Arial, sans-serif; box-shadow: 5px 6px 0 rgba(44,21,9,.33); transform: rotate(.5deg); }
-.share-action { margin-top: 14px; padding: 15px 20px; color: var(--chalk); background: transparent; border: 1px solid rgba(247,235,208,.7) !important; font: 800 12px Arial, sans-serif !important; letter-spacing: .06em; }
+.primary-action { padding: 16px 26px; background: var(--chalk-yellow); color: #402313; font: 400 18px var(--stamp); letter-spacing: .06em; box-shadow: 5px 6px 0 rgba(44, 21, 9, .35); transform: rotate(.5deg); transition: transform .1s ease, box-shadow .1s ease; }
+.primary-action:hover { transform: rotate(.5deg) translate(-1px, -1px); box-shadow: 6px 8px 0 rgba(44, 21, 9, .35); }
+.primary-action:active { transform: rotate(.5deg) translate(3px, 4px); box-shadow: 1px 2px 0 rgba(44, 21, 9, .35); }
+.share-action { margin-top: 14px; padding: 14px 20px; color: var(--chalk); background: transparent; border: 1px solid rgba(247, 235, 208, .6) !important; font: 400 13px var(--stamp) !important; letter-spacing: .12em; }
+.share-action:hover { border-color: rgba(247, 235, 208, .95) !important; }
 .share-action span { float: right; }
-.gameover-actions p { text-align: center; font: italic 12px Georgia, serif; color: #f1c04b; }
+.gameover-actions p { margin: 10px 0 0; text-align: center; font: 400 14px var(--hand); color: var(--chalk-yellow); }
+
+/* --------------------------------------------------------------------------
+   Smaller desks
+   -------------------------------------------------------------------------- */
 
 @media (max-width: 760px) {
   .setup-shell { padding-top: 20px; }
-  .masthead { margin-bottom: 20px; }
-  .masthead h1 { font-size: clamp(48px, 17vw, 70px); }
-  .format strong { font-size: 14px; }
-  .format span { font-size: 8px; }
-  .book-shelf { grid-template-columns: repeat(3, 1fr); row-gap: 25px; min-height: auto; padding-top: 18px; }
-  .book-cover { max-height: none; min-height: 145px; }
+  .setup-shell::after { display: none; }
+  .corner-toggle { top: 14px; right: 12px; }
+  .blackboard { margin-bottom: 24px; }
+  .board-face { padding: 34px 16px 22px; }
+  .board-face h1 { font-size: clamp(46px, 16vw, 68px); }
+  .format strong { font-size: 15px; }
+  .format span { font-size: 11px; }
+  .book-shelf { grid-template-columns: repeat(3, 1fr); row-gap: 26px; min-height: auto; padding-top: 18px; }
+  .book-cover { max-height: none; min-height: 158px; }
   .book-title { font-size: clamp(13px, 4vw, 18px); }
   .shelf-edge { margin-top: -2px; }
-  .play-shell { grid-template-rows: auto auto auto 1fr auto; padding-left: 9px; padding-right: 9px; }
-  .play-topline .sound-toggle { padding: 5px 5px; font-size: 7px; letter-spacing: .02em; }
-  .classroom-callout { top: 94px; left: 16px; max-width: 52vw; font-size: 10px; }
-  .score-copy { position: relative; top: auto; right: auto; width: min(92vw, 430px); max-height: 98px; padding: 9px 10px 8px 21px; display: grid; grid-template-columns: minmax(110px, .75fr) 1.5fr; gap: 8px; transform: rotate(.3deg); }
+  .play-shell { grid-template-rows: auto auto auto 1fr auto; row-gap: 10px; padding-left: 9px; padding-right: 9px; }
+  .play-topline { font-size: 9px; letter-spacing: .1em; }
+  .play-topline .sound-toggle { padding: 5px 8px 5px 6px; font-size: 8px; letter-spacing: .06em; }
+  /* A phone-width book is a portrait book. Letting the spread stay at 1.62
+     leaves a short strip floating in a lot of empty desk. */
+  .open-book { aspect-ratio: 1.32; }
+  /* No room for a margin note beside a passage this narrow. */
+  .margin-scribble { display: none; }
+  .play-chit { top: 92px; left: 14px; max-width: 60vw; }
+  .score-copy { position: relative; top: auto; right: auto; width: min(92vw, 430px); max-height: 104px; padding: 9px 10px 8px 24px; display: grid; grid-template-columns: minmax(112px, .75fr) 1.5fr; gap: 8px; transform: rotate(.3deg); }
+  .score-copy::before { left: 15px; }
+  .punch-holes { display: none; }
   .copy-heading { margin: 0; }
-  .copy-heading strong { font-size: 14px; }
-  .copy-heading span { font-size: 9px; }
+  .copy-heading strong { font-size: 16px; }
+  .copy-heading span { font-size: 11px; }
   .score-copy section { min-width: 0; }
   .score-copy section > b { margin-top: 0; }
-  .score-copy p { min-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 9px; line-height: 18px; }
+  .score-copy p { min-height: 19px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12px; line-height: 19px; }
   .open-book { width: 98vw; max-height: none; }
   .page { padding: 7%; }
   .innings-label { left: 92%; }
-  .gameover-shell { grid-template-columns: 1fr; gap: 35px; padding: 32px 22px; }
-  .closed-book { width: min(74vw, 330px); justify-self: center; }
-  .gameover-callout { top: 58px; left: 18px; }
-  .gameover-actions { width: min(88vw, 340px); justify-self: center; }
+  .gameover-shell { grid-template-columns: 1fr; gap: 26px; padding: 62px 22px 30px; }
+  .closed-book { width: min(74vw, 320px); justify-self: center; }
+  .gameover-chit { top: 60px; left: 16px; }
+  .gameover-side { width: min(90vw, 360px); justify-self: center; }
+  .report-card { padding: 14px 16px 13px 28px; }
+  .report-card dl { display: grid; grid-template-columns: 1fr 1fr; column-gap: 18px; }
 }
 
 @media (max-width: 420px) {
   .setup-shell { padding-inline: 13px; }
-  .section-heading h2 { font-size: 15px; }
-  .pencil-note { font-size: 10px; }
+  .section-heading h2 { font-size: 14px; }
+  .pencil-note { font-size: 12px; }
   .format { padding-inline: 3px; }
-  .format strong { font-size: 12px; }
-  .format span { min-height: 18px; }
+  .format strong { font-size: 13px; }
+  .format span { min-height: 17px; font-size: 10px; }
   .nemesis-line { grid-template-columns: auto minmax(90px, 1fr); justify-content: stretch; padding-inline: 8px; }
   .nemesis-line small { grid-column: 1 / -1; text-align: center; }
   .book-shelf { gap: 8px; row-gap: 20px; padding-inline: 4px; }
-  .book-cover { min-height: 136px; padding-left: 14px; }
+  .book-cover { min-height: 146px; padding: 13px 7px 9px 17px; }
   .book-title { font-size: 12px; }
+  .book-mark { margin: 6px 0 4px; font-size: 14px; }
   .book-subtitle { font-size: 7px; }
-  .open-book { width: 102vw; }
-  .scoreboard { padding-bottom: 5px; }
-  .play-hint { font-size: 10px; }
+  .label-row b { font-size: 5px; }
+  .open-book { width: 102vw; aspect-ratio: 1.16; }
+  .scoreboard { padding-bottom: 6px; }
+  /* The bell says it on its own down here. */
+  .play-topline .sound-toggle .toggle-label { display: none; }
+  .play-topline .sound-toggle { padding: 6px 8px; }
+  .play-topline .sound-toggle .bell-mark { font-size: 14px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
