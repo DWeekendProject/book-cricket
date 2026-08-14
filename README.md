@@ -20,6 +20,17 @@ npm test
 npm run lint
 ```
 
+## Deploy
+
+This builds to a Cloudflare Worker — `dist/server` is the worker, `dist/client`
+is served as static assets. It is not a Vercel project and has no `next`
+dependency, so `next build` will not run here.
+
+```bash
+npx wrangler login   # once
+npm run deploy
+```
+
 The tests cover scoring, fair page generation, every match format, Test innings, replay reset, and challenge URL handling.
 
 ## Structure
