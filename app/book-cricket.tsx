@@ -3,12 +3,12 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { BOOKS, getBook, type Book } from "../data/books";
 import { FORMATS, type FormatId } from "../game/formats";
-import { createGame, oversLabel, playBall, simulateTarget, totalRuns, type GameState } from "../game/gameEngine";
+import { createGame, oversLabel, playBall, simulateTarget, totalRuns, verdictForScores, type GameState } from "../game/gameEngine";
 import { flipPage, type BallResult } from "../game/scoring";
 import { challengeUrl, makeChallenge, type Challenge } from "../utils/challenge";
 import { track } from "../utils/analytics";
 import { flipMotionForGesture, type FlipMotion } from "../utils/flipFeel";
-import { giveBallHaptic, playPageRustle } from "../utils/sensory";
+import { CLASSROOM_MURMURS, giveBallHaptic, playPageRustle, speakClassroomLine, startClassroomDin, type ClassroomDin } from "../utils/sensory";
 
 type LastFlip = { page: number; facingPage: number; result: BallResult } | null;
 type Opponent = { name: string; target: number; kind: "nemesis" | "friend" };
@@ -191,24 +191,28 @@ function OpenBook({ book, game, lastFlip, flipping, motion, onFlip }: { book: Bo
   );
 }
 
-function GameOver({ game, book, opponent, shareState, onReplay, onShare }: { game: GameState; book: Book; opponent: Opponent; shareState: string; onReplay: () => void; onShare: () => void }) {
+function GameOver({ game, book, opponent, shareState, soundOn, classroomLine, onReplay, onShare, onToggleSound }: { game: GameState; book: Book; opponent: Opponent; shareState: string; soundOn: boolean; classroomLine: string; onReplay: () => void; onShare: () => void; onToggleSound: () => void }) {
   const runs = totalRuns(game);
   const wickets = game.innings.reduce((sum, score) => sum + score.wickets, 0);
-  const verdict = runs > opponent.target ? "YOU WON" : runs === opponent.target ? "TIED" : "SO CLOSE";
+  const verdict = verdictForScores(runs, opponent.target);
   const won = runs > opponent.target;
   return (
     <main className="gameover-shell">
+      <button className="gameover-sound" type="button" aria-pressed={soundOn} onClick={onToggleSound}>{soundOn ? "classroom on" : "classroom off"}</button>
+      {classroomLine && <span className="classroom-callout gameover-callout" role="status">{classroomLine}</span>}
       <section className={`closed-book ${book.className}`}>
         <span className="book-spine" /><span className="gameover-kicker">{verdict}</span>
-        <strong>{runs}<i>/</i>{wickets}</strong>
-        <span className="comparison">you {runs} · {opponent.name} {opponent.target}</span>
+        <span className="final-score-block">
+          <strong>{runs}<i>/</i>{wickets}</strong>
+          <span className="comparison">you {runs} · {opponent.name} {opponent.target}</span>
+        </span>
         {FORMATS[game.formatId].innings === 2 && <span className="innings-breakdown">{game.innings[0].runs}/{game.innings[0].wickets} + {game.innings[1].runs}/{game.innings[1].wickets}</span>}
         {won && opponent.kind === "nemesis" && <span className="flames-prize">PRIZE UNLOCKED<br /><b>Do FLAMES with your school crush</b></span>}
         <span className="closed-mark">BOOK<br />CRICKET</span>
       </section>
       <div className="gameover-actions">
         <button className="primary-action" onClick={onReplay}>Play again</button>
-        <button className="share-action" onClick={onShare}>Challenge a friend <span>↗</span></button>
+        <button className="share-action" onClick={onShare}>Copy challenge link <span>⧉</span></button>
         {shareState && <p role="status">{shareState}</p>}
       </div>
     </main>
@@ -227,13 +231,55 @@ export default function BookCricket({ initialChallenge, invalidChallenge = false
   const [shareState, setShareState] = useState("");
   const [nemesisName, setNemesisName] = useState("Akshay");
   const [soloTarget, setSoloTarget] = useState<number | null>(null);
+  const [classroomLine, setClassroomLine] = useState("");
   const flipLock = useRef(false);
   const audioContext = useRef<AudioContext | null>(null);
+  const classroomDin = useRef<ClassroomDin | null>(null);
 
   useEffect(() => {
     if (initialChallenge) track("challenge_opened", initialChallenge);
     track("site_opened");
   }, [initialChallenge]);
+
+  useEffect(() => {
+    if (!soundOn || !book) return;
+    const AudioContextClass = window.AudioContext;
+    if (typeof AudioContextClass !== "function") return;
+    audioContext.current ??= new AudioContextClass();
+    const context = audioContext.current;
+    if (context.state === "suspended") void context.resume();
+    classroomDin.current = startClassroomDin(context);
+    const timers: number[] = [];
+    let murmurIndex = 0;
+
+    const schedule = (callback: () => void, delay: number) => timers.push(window.setTimeout(callback, delay));
+    const say = (line: string) => {
+      setClassroomLine(line);
+      speakClassroomLine(line);
+      schedule(() => setClassroomLine(""), 2800);
+    };
+    const keepMurmuring = () => {
+      say(CLASSROOM_MURMURS[murmurIndex % CLASSROOM_MURMURS.length]);
+      murmurIndex += 1;
+      schedule(keepMurmuring, 7000 + Math.random() * 5000);
+    };
+
+    schedule(() => {
+      say("Oye, madam aa gayi!");
+      schedule(() => {
+        say("Nahi nahi, aayi nahi abhi.");
+        schedule(keepMurmuring, 6500);
+      }, 1700);
+    }, 4200);
+
+    return () => {
+      timers.forEach((timer) => window.clearTimeout(timer));
+      classroomDin.current?.stop();
+      classroomDin.current = null;
+      window.speechSynthesis?.cancel();
+      setClassroomLine("");
+    };
+  }, [soundOn, book]);
 
   const chooseFormat = (id: FormatId) => { if (!challenge) { setFormatId(id); track("format_selected", { format: id }); } };
   const chooseBook = (selected: Book) => {
@@ -270,29 +316,52 @@ export default function BookCricket({ initialChallenge, invalidChallenge = false
     track("replay_started");
   };
 
+  const toggleSound = () => {
+    if (!soundOn) {
+      const AudioContextClass = window.AudioContext;
+      if (typeof AudioContextClass === "function") {
+        audioContext.current ??= new AudioContextClass();
+        if (audioContext.current.state === "suspended") void audioContext.current.resume();
+      }
+    }
+    if (soundOn) setClassroomLine("");
+    setSoundOn((enabled) => !enabled);
+  };
+
   const share = async () => {
     if (!book || !game) return;
     const freshChallenge = makeChallenge(totalRuns(game), game.formatId, book.id);
     const url = challengeUrl(window.location.href, freshChallenge);
     try {
-      if (navigator.share) await navigator.share({ title: "Book Cricket", text: `${totalRuns(game)} to beat. This challenge expires in 1 hour.`, url });
-      else { await navigator.clipboard.writeText(url); setShareState("Fresh 1-hour challenge link copied!"); }
+      if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(url);
+      else {
+        const field = document.createElement("textarea");
+        field.value = url;
+        field.style.position = "fixed";
+        field.style.opacity = "0";
+        document.body.append(field);
+        field.select();
+        document.execCommand("copy");
+        field.remove();
+      }
+      setShareState(`Unique 1-hour link copied · code ${freshChallenge.code}`);
       track("challenge_shared", { score: totalRuns(game), code: freshChallenge.code });
-    } catch (error) { if ((error as DOMException).name !== "AbortError") setShareState("Copy this page's URL to share the challenge."); }
+    } catch { setShareState("Could not copy. Please allow clipboard access and try again."); }
   };
 
   if (!book || !game) return <Setup formatId={formatId} challenge={challenge} invalidChallenge={invalidChallenge} nemesisName={nemesisName} onNemesisName={setNemesisName} onFormat={chooseFormat} onBook={chooseBook} />;
   const opponent: Opponent = challenge
     ? { name: "Friend", target: challenge.target, kind: "friend" }
     : { name: nemesisName.trim() || "Akshay", target: soloTarget ?? 0, kind: "nemesis" };
-  if (game.complete) return <GameOver game={game} book={book} opponent={opponent} shareState={shareState} onReplay={replay} onShare={share} />;
+  if (game.complete) return <GameOver game={game} book={book} opponent={opponent} shareState={shareState} soundOn={soundOn} classroomLine={classroomLine} onReplay={replay} onShare={share} onToggleSound={toggleSound} />;
   return (
     <main className="play-shell">
       <div className="play-topline">
         <button onClick={replay} aria-label="Leave this game">← books</button>
         <span>{FORMATS[game.formatId].label}</span>
-        <button className="sound-toggle" type="button" aria-pressed={soundOn} onClick={() => setSoundOn((enabled) => !enabled)}>{soundOn ? "sound on" : "sound off"}</button>
+        <button className="sound-toggle" type="button" aria-pressed={soundOn} onClick={toggleSound}>{soundOn ? "classroom on" : "classroom off"}</button>
       </div>
+      {classroomLine && <span className="classroom-callout" role="status">{classroomLine}</span>}
       <Scoreboard game={game} />
       <ScoreCopy game={game} opponent={opponent} />
       <OpenBook book={book} game={game} lastFlip={lastFlip} flipping={flipping} motion={flipMotion} onFlip={handleFlip} />

@@ -58,3 +58,11 @@ export function simulateTarget(formatId: FormatId, random: () => number = Math.r
   }
   return 6;
 }
+
+export function verdictForScores(runs: number, target: number): string {
+  if (runs > target && (runs >= target * 2 || runs - target >= 20)) return "YOU DECIMATED THEM";
+  if (runs > target) return "YOU WON";
+  if (runs === target) return "DEAD EVEN";
+  if (target - runs <= 6) return "SO CLOSE";
+  return "YOU GOT SCHOOLED";
+}

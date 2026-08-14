@@ -6,11 +6,16 @@ const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
 export type Challenge = { target: number; format: FormatId; book: BookId; code: string; expires: number };
 
-export function createChallengeCode(random: () => number = Math.random): string {
-  return Array.from({ length: 8 }, () => CODE_ALPHABET[Math.min(CODE_ALPHABET.length - 1, Math.floor(random() * CODE_ALPHABET.length))]).join("");
+export function createChallengeCode(random?: () => number): string {
+  if (random) return Array.from({ length: 8 }, () => CODE_ALPHABET[Math.min(CODE_ALPHABET.length - 1, Math.floor(random() * CODE_ALPHABET.length))]).join("");
+  if (globalThis.crypto?.getRandomValues) {
+    const bytes = globalThis.crypto.getRandomValues(new Uint8Array(8));
+    return Array.from(bytes, (value) => CODE_ALPHABET[value % CODE_ALPHABET.length]).join("");
+  }
+  return createChallengeCode(Math.random);
 }
 
-export function makeChallenge(target: number, format: FormatId, book: BookId, now = Date.now(), random: () => number = Math.random): Challenge {
+export function makeChallenge(target: number, format: FormatId, book: BookId, now = Date.now(), random?: () => number): Challenge {
   return { target, format, book, code: createChallengeCode(random), expires: Math.floor((now + CHALLENGE_LIFETIME_MS) / 1000) };
 }
 

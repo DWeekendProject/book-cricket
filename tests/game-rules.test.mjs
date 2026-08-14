@@ -91,6 +91,14 @@ test("a nemesis target is produced by the same complete match rules", () => {
   assert.equal(rules.simulateTarget("quick", () => 0.99), 24);
 });
 
+test("match verdicts respond to the winning margin", () => {
+  assert.equal(rules.verdictForScores(46, 12), "YOU DECIMATED THEM");
+  assert.equal(rules.verdictForScores(25, 22), "YOU WON");
+  assert.equal(rules.verdictForScores(22, 22), "DEAD EVEN");
+  assert.equal(rules.verdictForScores(19, 22), "SO CLOSE");
+  assert.equal(rules.verdictForScores(12, 24), "YOU GOT SCHOOLED");
+});
+
 test("challenge URLs use a fresh code, expire, and malformed challenges fail closed", () => {
   const parsed = rules.parseChallenge("?challenge=68&format=t5&book=social-studies&code=ABCD2345&expires=4102444800", 1_800_000_000_000);
   assert.deepEqual(parsed, { target: 68, format: "t5", book: "social-studies", code: "ABCD2345", expires: 4102444800 });
@@ -102,6 +110,10 @@ test("challenge URLs use a fresh code, expire, and malformed challenges fail clo
   assert.equal(new URL(url).search, "?challenge=68&format=t5&book=social-studies&code=ABCD2345&expires=4102444800");
   const made = rules.makeChallenge(22, "quick", "hindi", 1_800_000_000_000, () => 0);
   assert.deepEqual(made, { target: 22, format: "quick", book: "hindi", code: "AAAAAAAA", expires: 1800003600 });
+  const firstCode = rules.createChallengeCode();
+  const secondCode = rules.createChallengeCode();
+  assert.match(firstCode, /^[A-HJ-NP-Z2-9]{8}$/);
+  assert.notEqual(firstCode, secondCode);
 });
 
 test("the rules bundle stays free of hidden I/O", async () => {
