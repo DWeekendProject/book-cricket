@@ -47,10 +47,14 @@ export function oversLabel(balls: number): string {
 }
 
 export function simulateTarget(formatId: FormatId, random: () => number = Math.random): number {
-  let game = createGame(formatId);
-  while (!game.complete) {
-    const index = Math.min(SCORING_PAGE_DIGITS.length - 1, Math.floor(random() * SCORING_PAGE_DIGITS.length));
-    game = playBall(game, scoreForDigit(SCORING_PAGE_DIGITS[index]));
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    let game = createGame(formatId);
+    while (!game.complete) {
+      const index = Math.min(SCORING_PAGE_DIGITS.length - 1, Math.floor(random() * SCORING_PAGE_DIGITS.length));
+      game = playBall(game, scoreForDigit(SCORING_PAGE_DIGITS[index]));
+    }
+    const target = totalRuns(game);
+    if (target >= 6) return target;
   }
-  return totalRuns(game);
+  return 6;
 }

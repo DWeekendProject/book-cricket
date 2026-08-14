@@ -87,7 +87,7 @@ test("score history remains grouped by wicket like a school copy", () => {
 });
 
 test("a nemesis target is produced by the same complete match rules", () => {
-  assert.equal(rules.simulateTarget("quick", () => 0), 0);
+  assert.equal(rules.simulateTarget("quick", () => 0), 6);
   assert.equal(rules.simulateTarget("quick", () => 0.99), 24);
 });
 
