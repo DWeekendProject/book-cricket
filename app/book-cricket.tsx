@@ -3,14 +3,15 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { BOOKS, getBook, type Book } from "../data/books";
 import { FORMATS, type FormatId } from "../game/formats";
-import { createGame, oversLabel, playBall, totalRuns, type GameState } from "../game/gameEngine";
+import { createGame, oversLabel, playBall, simulateTarget, totalRuns, type GameState } from "../game/gameEngine";
 import { flipPage, type BallResult } from "../game/scoring";
-import { challengeUrl, type Challenge } from "../utils/challenge";
+import { challengeUrl, makeChallenge, type Challenge } from "../utils/challenge";
 import { track } from "../utils/analytics";
 import { flipMotionForGesture, type FlipMotion } from "../utils/flipFeel";
 import { giveBallHaptic, playPageRustle } from "../utils/sensory";
 
 type LastFlip = { page: number; facingPage: number; result: BallResult } | null;
+type Opponent = { name: string; target: number; kind: "nemesis" | "friend" };
 
 const resultCopy = (result: BallResult) => result === "wicket" ? "OUT!" : result === 6 ? "SIX!" : result === 4 ? "FOUR!" : `${result} RUN${result === 1 ? "" : "S"}`;
 
@@ -39,7 +40,7 @@ function BookCover({ book, onChoose }: { book: Book; onChoose: (book: Book) => v
   );
 }
 
-function Setup({ formatId, challenge, onFormat, onBook }: { formatId: FormatId; challenge: Challenge | null; onFormat: (id: FormatId) => void; onBook: (book: Book) => void }) {
+function Setup({ formatId, challenge, invalidChallenge, nemesisName, onNemesisName, onFormat, onBook }: { formatId: FormatId; challenge: Challenge | null; invalidChallenge: boolean; nemesisName: string; onNemesisName: (name: string) => void; onFormat: (id: FormatId) => void; onBook: (book: Book) => void }) {
   const challengerBook = challenge ? getBook(challenge.book) : null;
   return (
     <main className="setup-shell">
@@ -52,12 +53,20 @@ function Setup({ formatId, challenge, onFormat, onBook }: { formatId: FormatId; 
         <section className="challenge-note" aria-label="Challenge details">
           <span className="pin" aria-hidden="true" />
           <strong>{challenge.target} to beat.</strong>
-          <small>{challengerBook?.title} · {FORMATS[challenge.format].label}</small>
+          <small>{challengerBook?.title} · {FORMATS[challenge.format].label} · code {challenge.code}</small>
         </section>
       )}
+      {invalidChallenge && !challenge && <p className="expired-note">That challenge has expired. Start a fresh match below.</p>}
       <section className="setup-block format-block">
         <div className="section-heading"><b>01</b><h2>Pick the match</h2><span className="pencil-note">six balls an over</span></div>
         <FormatSelector selected={formatId} locked={Boolean(challenge)} onSelect={onFormat} />
+        {!challenge && (
+          <label className="nemesis-line">
+            <span>Your class nemesis</span>
+            <input value={nemesisName} maxLength={18} onChange={(event) => onNemesisName(event.target.value)} aria-label="Name your class nemesis" />
+            <small>They bat first. You get their target.</small>
+          </label>
+        )}
       </section>
       <section className="setup-block books-block">
         <div className="section-heading"><b>02</b><h2>Choose your weapon</h2><span className="pencil-note">tap a book to play →</span></div>
@@ -80,9 +89,30 @@ function Scoreboard({ game }: { game: GameState }) {
   );
 }
 
+function ScoreCopy({ game, opponent }: { game: GameState; opponent: Opponent }) {
+  return (
+    <aside className="score-copy" aria-label="Handwritten innings scorecard">
+      <div className="copy-heading"><strong>YOU</strong><span>{opponent.name} — {opponent.target} to beat</span></div>
+      {game.innings.map((innings, inningsIndex) => (
+        <section key={inningsIndex}>
+          {game.innings.length > 1 && <b>Innings {inningsIndex + 1}</b>}
+          {innings.wicketRuns.map((runs, wicketIndex) => {
+            const subtotal = runs.reduce((sum, run) => sum + run, 0);
+            const closed = wicketIndex < innings.wickets;
+            return <p key={wicketIndex}>Wicket {wicketIndex + 1} — {runs.length ? `${runs.join(" + ")}${closed ? ` = ${subtotal}` : ""}` : closed ? "0 = 0" : "…"}</p>;
+          })}
+        </section>
+      ))}
+    </aside>
+  );
+}
+
 function OpenBook({ book, game, lastFlip, flipping, motion, onFlip }: { book: Book; game: GameState; lastFlip: LastFlip; flipping: boolean; motion: FlipMotion; onFlip: (motion: FlipMotion) => void }) {
   const start = useRef<{ x: number; y: number; time: number } | null>(null);
   const score = game.innings[game.inningsIndex];
+  const chapterIndex = Math.floor((lastFlip?.page ?? score.balls * 2) / 2) % book.chapters.length;
+  const chapter = book.chapters[chapterIndex];
+  const passage = book.passages[chapterIndex];
   const flipStyle = {
     "--flip-bend": `${motion.bend}deg`,
     "--flip-bend-back": `${motion.bend * -0.35}deg`,
@@ -97,7 +127,20 @@ function OpenBook({ book, game, lastFlip, flipping, motion, onFlip }: { book: Bo
       data-flip-velocity={motion.velocity}
       data-flip-bend={motion.bend}
       onClick={() => onFlip(flipMotionForGesture("tap"))}
-      onPointerDown={(event) => { start.current = { x: event.clientX, y: event.clientY, time: performance.now() }; }}
+      onPointerDown={(event) => {
+        start.current = { x: event.clientX, y: event.clientY, time: performance.now() };
+        event.currentTarget.setPointerCapture(event.pointerId);
+        event.currentTarget.dataset.dragging = "true";
+      }}
+      onPointerMove={(event) => {
+        if (!start.current || flipping) return;
+        const dx = Math.min(0, event.clientX - start.current.x);
+        const dy = event.clientY - start.current.y;
+        const progress = Math.min(1, Math.abs(dx) / Math.max(120, event.currentTarget.clientWidth * .32));
+        event.currentTarget.style.setProperty("--drag-angle", `${progress * -82}deg`);
+        event.currentTarget.style.setProperty("--drag-lift", `${Math.min(13, Math.abs(dx) * .06)}px`);
+        event.currentTarget.style.setProperty("--drag-skew", `${Math.max(-5, Math.min(5, dy * .035))}deg`);
+      }}
       onPointerUp={(event) => {
         if (!start.current) return;
         const dx = event.clientX - start.current.x;
@@ -105,9 +148,19 @@ function OpenBook({ book, game, lastFlip, flipping, motion, onFlip }: { book: Bo
         const distance = Math.hypot(dx, dy);
         const elapsed = Math.max(16, performance.now() - start.current.time);
         start.current = null;
+        event.currentTarget.dataset.dragging = "false";
+        event.currentTarget.style.removeProperty("--drag-angle");
+        event.currentTarget.style.removeProperty("--drag-lift");
+        event.currentTarget.style.removeProperty("--drag-skew");
         if (distance > 24) onFlip(flipMotionForGesture("swipe", distance / elapsed, dy / distance));
       }}
-      onPointerCancel={() => { start.current = null; }}
+      onPointerCancel={(event) => {
+        start.current = null;
+        event.currentTarget.dataset.dragging = "false";
+        event.currentTarget.style.removeProperty("--drag-angle");
+        event.currentTarget.style.removeProperty("--drag-lift");
+        event.currentTarget.style.removeProperty("--drag-skew");
+      }}
       aria-label="Flip the book. Tap, click, swipe, or press space."
     >
       <span className="page-stack stack-left" /><span className="page-stack stack-right" />
@@ -125,27 +178,32 @@ function OpenBook({ book, game, lastFlip, flipping, motion, onFlip }: { book: Bo
       <span className="gutter" />
       <span className="page right-page">
         <span className="running-head">{book.title}</span>
-        <span className="lesson-title">Chapter {((lastFlip?.page ?? score.balls + 1) % 9) + 1}</span>
-        <span className="text-lines" aria-hidden="true" />
+        <span className="lesson-number">Chapter {chapterIndex + 1}</span>
+        <span className="lesson-title">{chapter}</span>
+        <span className="page-copy">{passage.map((line) => <span key={line}>{line}</span>)}</span>
         <span className="margin-scribble">home work?</span>
         <span className="tiny-page">{lastFlip?.facingPage ?? "—"}</span>
       </span>
-      <span className="turning-page" aria-hidden="true"><span>flip!</span></span>
+      <span className="turning-page leaf-back" aria-hidden="true" />
+      <span className="turning-page leaf-main" aria-hidden="true"><span>flip!</span></span>
+      <span className="turning-page leaf-front" aria-hidden="true" />
     </button>
   );
 }
 
-function GameOver({ game, book, challenge, shareState, onReplay, onShare }: { game: GameState; book: Book; challenge: Challenge | null; shareState: string; onReplay: () => void; onShare: () => void }) {
+function GameOver({ game, book, opponent, shareState, onReplay, onShare }: { game: GameState; book: Book; opponent: Opponent; shareState: string; onReplay: () => void; onShare: () => void }) {
   const runs = totalRuns(game);
   const wickets = game.innings.reduce((sum, score) => sum + score.wickets, 0);
-  const verdict = challenge ? runs > challenge.target ? "YOU WON" : runs === challenge.target ? "TIED" : "SO CLOSE" : "THAT'S STUMPS";
+  const verdict = runs > opponent.target ? "YOU WON" : runs === opponent.target ? "TIED" : "SO CLOSE";
+  const won = runs > opponent.target;
   return (
     <main className="gameover-shell">
       <section className={`closed-book ${book.className}`}>
         <span className="book-spine" /><span className="gameover-kicker">{verdict}</span>
         <strong>{runs}<i>/</i>{wickets}</strong>
-        {challenge && <span className="comparison">you {runs} · them {challenge.target}</span>}
+        <span className="comparison">you {runs} · {opponent.name} {opponent.target}</span>
         {FORMATS[game.formatId].innings === 2 && <span className="innings-breakdown">{game.innings[0].runs}/{game.innings[0].wickets} + {game.innings[1].runs}/{game.innings[1].wickets}</span>}
+        {won && opponent.kind === "nemesis" && <span className="flames-prize">PRIZE UNLOCKED<br /><b>Do FLAMES with your school crush</b></span>}
         <span className="closed-mark">BOOK<br />CRICKET</span>
       </section>
       <div className="gameover-actions">
@@ -157,7 +215,7 @@ function GameOver({ game, book, challenge, shareState, onReplay, onShare }: { ga
   );
 }
 
-export default function BookCricket({ initialChallenge }: { initialChallenge: Challenge | null }) {
+export default function BookCricket({ initialChallenge, invalidChallenge = false }: { initialChallenge: Challenge | null; invalidChallenge?: boolean }) {
   const [formatId, setFormatId] = useState<FormatId>(initialChallenge?.format ?? "quick");
   const [challenge] = useState<Challenge | null>(initialChallenge);
   const [book, setBook] = useState<Book | null>(null);
@@ -167,6 +225,8 @@ export default function BookCricket({ initialChallenge }: { initialChallenge: Ch
   const [flipMotion, setFlipMotion] = useState(() => flipMotionForGesture("tap"));
   const [soundOn, setSoundOn] = useState(false);
   const [shareState, setShareState] = useState("");
+  const [nemesisName, setNemesisName] = useState("Akshay");
+  const [soloTarget, setSoloTarget] = useState<number | null>(null);
   const flipLock = useRef(false);
   const audioContext = useRef<AudioContext | null>(null);
 
@@ -178,6 +238,7 @@ export default function BookCricket({ initialChallenge }: { initialChallenge: Ch
   const chooseFormat = (id: FormatId) => { if (!challenge) { setFormatId(id); track("format_selected", { format: id }); } };
   const chooseBook = (selected: Book) => {
     setBook(selected); setGame(createGame(formatId)); setLastFlip(null); setShareState("");
+    if (!challenge) setSoloTarget(simulateTarget(formatId));
     track("book_selected", { book: selected.id }); track("game_started", { format: formatId, book: selected.id });
   };
 
@@ -204,23 +265,27 @@ export default function BookCricket({ initialChallenge }: { initialChallenge: Ch
   }, [book, game, challenge, soundOn]);
 
   const replay = () => {
-    setBook(null); setGame(null); setLastFlip(null); setShareState(""); flipLock.current = false;
+    setBook(null); setGame(null); setLastFlip(null); setShareState(""); setSoloTarget(null); flipLock.current = false;
     if (challenge) setFormatId(challenge.format);
     track("replay_started");
   };
 
   const share = async () => {
     if (!book || !game) return;
-    const url = challengeUrl(window.location.href, { target: totalRuns(game), format: game.formatId, book: book.id });
+    const freshChallenge = makeChallenge(totalRuns(game), game.formatId, book.id);
+    const url = challengeUrl(window.location.href, freshChallenge);
     try {
-      if (navigator.share) await navigator.share({ title: "Book Cricket", text: `${totalRuns(game)} to beat. Pick any book.`, url });
-      else { await navigator.clipboard.writeText(url); setShareState("Challenge link copied!"); }
-      track("challenge_shared", { score: totalRuns(game) });
+      if (navigator.share) await navigator.share({ title: "Book Cricket", text: `${totalRuns(game)} to beat. This challenge expires in 1 hour.`, url });
+      else { await navigator.clipboard.writeText(url); setShareState("Fresh 1-hour challenge link copied!"); }
+      track("challenge_shared", { score: totalRuns(game), code: freshChallenge.code });
     } catch (error) { if ((error as DOMException).name !== "AbortError") setShareState("Copy this page's URL to share the challenge."); }
   };
 
-  if (!book || !game) return <Setup formatId={formatId} challenge={challenge} onFormat={chooseFormat} onBook={chooseBook} />;
-  if (game.complete) return <GameOver game={game} book={book} challenge={challenge} shareState={shareState} onReplay={replay} onShare={share} />;
+  if (!book || !game) return <Setup formatId={formatId} challenge={challenge} invalidChallenge={invalidChallenge} nemesisName={nemesisName} onNemesisName={setNemesisName} onFormat={chooseFormat} onBook={chooseBook} />;
+  const opponent: Opponent = challenge
+    ? { name: "Friend", target: challenge.target, kind: "friend" }
+    : { name: nemesisName.trim() || "Akshay", target: soloTarget ?? 0, kind: "nemesis" };
+  if (game.complete) return <GameOver game={game} book={book} opponent={opponent} shareState={shareState} onReplay={replay} onShare={share} />;
   return (
     <main className="play-shell">
       <div className="play-topline">
@@ -229,6 +294,7 @@ export default function BookCricket({ initialChallenge }: { initialChallenge: Ch
         <button className="sound-toggle" type="button" aria-pressed={soundOn} onClick={() => setSoundOn((enabled) => !enabled)}>{soundOn ? "sound on" : "sound off"}</button>
       </div>
       <Scoreboard game={game} />
+      <ScoreCopy game={game} opponent={opponent} />
       <OpenBook book={book} game={game} lastFlip={lastFlip} flipping={flipping} motion={flipMotion} onFlip={handleFlip} />
       <p className="play-hint">Tap, click or flick · even left page scores</p>
     </main>

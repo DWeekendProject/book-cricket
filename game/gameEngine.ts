@@ -1,7 +1,7 @@
 import { FORMATS, type FormatId } from "./formats";
-import type { BallResult } from "./scoring";
+import { SCORING_PAGE_DIGITS, scoreForDigit, type BallResult } from "./scoring";
 
-export type InningsScore = { runs: number; wickets: number; balls: number };
+export type InningsScore = { runs: number; wickets: number; balls: number; wicketRuns: number[][] };
 export type GameState = {
   formatId: FormatId;
   inningsIndex: number;
@@ -9,7 +9,7 @@ export type GameState = {
   complete: boolean;
 };
 
-const blankInnings = (): InningsScore => ({ runs: 0, wickets: 0, balls: 0 });
+const blankInnings = (): InningsScore => ({ runs: 0, wickets: 0, balls: 0, wicketRuns: [[]] });
 
 export function createGame(formatId: FormatId): GameState {
   return { formatId, inningsIndex: 0, innings: [blankInnings()], complete: false };
@@ -18,11 +18,16 @@ export function createGame(formatId: FormatId): GameState {
 export function playBall(state: GameState, result: BallResult): GameState {
   if (state.complete) return state;
   const format = FORMATS[state.formatId];
-  const innings = state.innings.map((score) => ({ ...score }));
+  const innings = state.innings.map((score) => ({ ...score, wicketRuns: score.wicketRuns.map((runs) => [...runs]) }));
   const current = innings[state.inningsIndex];
   current.balls += 1;
-  if (result === "wicket") current.wickets += 1;
-  else current.runs += result;
+  if (result === "wicket") {
+    current.wickets += 1;
+    if (current.wickets < format.wickets) current.wicketRuns.push([]);
+  } else {
+    current.runs += result;
+    current.wicketRuns[current.wicketRuns.length - 1].push(result);
+  }
 
   const inningsEnded = current.balls >= format.overs * 6 || current.wickets >= format.wickets;
   if (!inningsEnded) return { ...state, innings };
@@ -39,4 +44,13 @@ export function totalRuns(state: GameState): number {
 
 export function oversLabel(balls: number): string {
   return `${Math.floor(balls / 6)}.${balls % 6}`;
+}
+
+export function simulateTarget(formatId: FormatId, random: () => number = Math.random): number {
+  let game = createGame(formatId);
+  while (!game.complete) {
+    const index = Math.min(SCORING_PAGE_DIGITS.length - 1, Math.floor(random() * SCORING_PAGE_DIGITS.length));
+    game = playBall(game, scoreForDigit(SCORING_PAGE_DIGITS[index]));
+  }
+  return totalRuns(game);
 }

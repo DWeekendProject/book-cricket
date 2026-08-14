@@ -44,7 +44,7 @@ test("scores the even left page, never its odd facing page", () => {
 test("wickets, balls, overs and completed games are exact", () => {
   let game = rules.createGame("quick");
   game = rules.playBall(game, "wicket");
-  assert.deepEqual(game.innings[0], { runs: 0, wickets: 1, balls: 1 });
+  assert.deepEqual(game.innings[0], { runs: 0, wickets: 1, balls: 1, wicketRuns: [[], []] });
   assert.equal(rules.oversLabel(11), "1.5");
   game = rules.playBall(game, "wicket");
   game = rules.playBall(game, "wicket");
@@ -76,17 +76,32 @@ test("test format transitions innings and aggregates the score", () => {
 test("createGame provides a clean replay reset", () => {
   let game = rules.playBall(rules.createGame("t5"), 6);
   game = rules.createGame(game.formatId);
-  assert.deepEqual(game.innings, [{ runs: 0, wickets: 0, balls: 0 }]);
+  assert.deepEqual(game.innings, [{ runs: 0, wickets: 0, balls: 0, wicketRuns: [[]] }]);
 });
 
-test("challenge URLs parse and malformed challenges fail closed", () => {
-  const parsed = rules.parseChallenge("?challenge=68&format=t5&book=social-studies");
-  assert.deepEqual(parsed, { target: 68, format: "t5", book: "social-studies" });
+test("score history remains grouped by wicket like a school copy", () => {
+  let game = rules.createGame("quick");
+  for (const result of [2, 4, 2, 6, 2, "wicket", 4]) game = rules.playBall(game, result);
+  assert.deepEqual(game.innings[0].wicketRuns, [[2, 4, 2, 6, 2], [4]]);
+  assert.equal(game.innings[0].runs, 20);
+});
+
+test("a nemesis target is produced by the same complete match rules", () => {
+  assert.equal(rules.simulateTarget("quick", () => 0), 0);
+  assert.equal(rules.simulateTarget("quick", () => 0.99), 24);
+});
+
+test("challenge URLs use a fresh code, expire, and malformed challenges fail closed", () => {
+  const parsed = rules.parseChallenge("?challenge=68&format=t5&book=social-studies&code=ABCD2345&expires=4102444800", 1_800_000_000_000);
+  assert.deepEqual(parsed, { target: 68, format: "t5", book: "social-studies", code: "ABCD2345", expires: 4102444800 });
   assert.equal(rules.parseChallenge("?challenge=-1&format=t5&book=social-studies"), null);
   assert.equal(rules.parseChallenge("?challenge=68&format=t500&book=social-studies"), null);
   assert.equal(rules.parseChallenge("?challenge=68&format=t5&book=not-a-book"), null);
+  assert.equal(rules.parseChallenge("?challenge=68&format=t5&book=social-studies&code=ABCD2345&expires=1700000000", 1_800_000_000_000), null);
   const url = rules.challengeUrl("https://example.com/old?x=1", parsed);
-  assert.equal(new URL(url).search, "?challenge=68&format=t5&book=social-studies");
+  assert.equal(new URL(url).search, "?challenge=68&format=t5&book=social-studies&code=ABCD2345&expires=4102444800");
+  const made = rules.makeChallenge(22, "quick", "hindi", 1_800_000_000_000, () => 0);
+  assert.deepEqual(made, { target: 22, format: "quick", book: "hindi", code: "AAAAAAAA", expires: 1800003600 });
 });
 
 test("the rules bundle stays free of hidden I/O", async () => {

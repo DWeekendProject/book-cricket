@@ -11,5 +11,6 @@ export default async function Home({
   for (const [key, value] of Object.entries(values)) {
     if (typeof value === "string") params.set(key, value);
   }
-  return <BookCricket initialChallenge={parseChallenge(params)} />;
+  const initialChallenge = parseChallenge(params);
+  return <BookCricket initialChallenge={initialChallenge} invalidChallenge={params.has("challenge") && !initialChallenge} />;
 }

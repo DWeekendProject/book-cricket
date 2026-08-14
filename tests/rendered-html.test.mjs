@@ -22,10 +22,17 @@ test("server-renders the Book Cricket selection screen", async () => {
 });
 
 test("challenge query survives server rendering", async () => {
-  const response = await render("/?challenge=68&format=t5&book=social-studies");
+  const response = await render("/?challenge=68&format=t5&book=social-studies&code=ABCD2345&expires=4102444800");
   assert.equal(response.status, 200);
   const html = await response.text();
   assert.match(html, /68(?:<!-- -->)? to beat/);
   assert.match(html, /Social Studies/);
   assert.match(html, /T5/);
+  assert.match(html, /ABCD2345/);
+});
+
+test("expired challenge links fail closed with a useful recovery", async () => {
+  const response = await render("/?challenge=68&format=t5&book=social-studies&code=ABCD2345&expires=1700000000");
+  assert.equal(response.status, 200);
+  assert.match(await response.text(), /challenge has expired/i);
 });
