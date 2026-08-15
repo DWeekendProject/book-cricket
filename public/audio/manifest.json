@@ -1,20 +1,25 @@
 {
+  "_comment": "Only list files that exist. Anything absent here keeps its synthesised version in utils/audio.ts, which is a real sound and not a placeholder. Record something, drop it in, add its line below.",
+  "_stillSynthesised": {
+    "cheer.mp3": "crowd delight on a four or a six",
+    "groan.mp3": "same crowd, on a wicket",
+    "bell.mp3": "end of the period, a struck steel plate",
+    "voice/mera-pen-01.mp3": "Arre, mera pen dena.",
+    "voice/compass-box-01.mp3": "Tera compass box de na.",
+    "voice/tiffin-01.mp3": "Chal, tiffin ab kholte hain.",
+    "voice/sunday-match-01.mp3": "Sunday ko match dekha tha?"
+  },
+
   "hubbub": "hubbub.mp3",
-  "cheer": "cheer.mp3",
-  "groan": "groan.mp3",
-  "bell": "bell.mp3",
+
   "voice": {
-    "mera-pen": ["voice/mera-pen-01.mp3"],
     "homework": ["voice/homework-01.mp3"],
-    "games-period": ["voice/games-period-01.mp3"],
-    "corridor": ["voice/corridor-01.mp3"],
-    "compass-box": ["voice/compass-box-01.mp3"],
-    "bell-bajne": ["voice/bell-bajne-01.mp3"],
-    "tiffin": ["voice/tiffin-01.mp3"],
     "monitor": ["voice/monitor-01.mp3"],
-    "reynolds": ["voice/reynolds-01.mp3"],
-    "sunday-match": ["voice/sunday-match-01.mp3"],
+    "corridor": ["voice/corridor-01.mp3"],
     "madam-aa-gayi": ["voice/madam-aa-gayi-01.mp3"],
-    "aayi-nahi": ["voice/aayi-nahi-01.mp3"]
+    "aayi-nahi": ["voice/aayi-nahi-01.mp3"],
+    "bell-bajne": ["voice/bell-bajne-01.mp3"],
+    "games-period": ["voice/games-period-01.mp3"],
+    "reynolds": ["voice/reynolds-01.mp3"]
   }
 }

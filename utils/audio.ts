@@ -224,7 +224,7 @@ async function loadSamples(e: Engine) {
     console.debug("[book-cricket] audio recordings loaded", {
       hubbub: Boolean(samples.hubbub), cheer: Boolean(samples.cheer),
       groan: Boolean(samples.groan), bell: Boolean(samples.bell),
-      voices: Object.fromEntries([...samples.voice].map(([id, takes]) => [id, takes.length])),
+      voices: [...samples.voice].map(([id, takes]) => `${id}×${takes.length}`).join(", ") || "none",
     });
   }
 }
