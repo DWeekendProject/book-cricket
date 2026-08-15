@@ -109,6 +109,15 @@ ffmpeg -i memo.m4a -af silencedetect=noise=-30dB:d=0.8 -f null - 2>&1 | grep sil
 Budget the whole set under ~500 KB. None of it is fetched until someone turns
 the sound on.
 
+### Credits
+
+`hubbub.mp3` is trimmed from [Noisy Classroom Sound
+Effect](https://www.youtube.com/watch?v=OknWBh-e7rU) by **Jetebece Artworks**,
+who recorded it in his own classroom and offers it for "your school project,
+college film project, your youtube video, or whatever you want to put this on".
+That is a permission rather than a licence — replace it with a CC0 recording
+before using any of this commercially.
+
 ## Five-minute cadence playtest
 
 Give a phone to a player without explaining the controls. Ask them to play one Quick match, replay once, and create a challenge. Observe rather than coach.
