@@ -611,3 +611,149 @@ button:focus-visible { outline: 3px solid var(--chalk-yellow); outline-offset: 4
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 1ms !important; transition-duration: 1ms !important; }
 }
+
+/* ---------------------------------------------------------------------------
+   Live matches
+
+   Two people, two houses, one desk. On a phone you get your own book at full
+   size with your opponent as a strip above it — a true half-and-half split
+   leaves each book about 190px wide, which is unreadable. From 900px up there
+   is room to sit them side by side properly.
+   --------------------------------------------------------------------------- */
+
+.live-shell { position: relative; display: flex; flex-direction: column; align-items: center; min-height: 100svh; padding: max(14px, env(safe-area-inset-top)) 16px max(18px, env(safe-area-inset-bottom)); }
+.live-leave { position: absolute; top: max(16px, env(safe-area-inset-top)); left: 16px; border: 0; padding: 6px; background: transparent; color: rgba(249, 238, 211, .8); font: 400 10px var(--stamp); letter-spacing: .16em; text-transform: uppercase; cursor: pointer; }
+.live-dot { justify-self: end; width: 9px; height: 9px; border-radius: 50%; background: #7fbf6a; box-shadow: 0 0 7px rgba(127, 191, 106, .8); }
+.live-dot.off { background: var(--red); box-shadow: none; animation: dot-pulse 1s infinite; }
+@keyframes dot-pulse { 50% { opacity: .3; } }
+
+/* The waiting room: a code chalked up while nobody is there yet. */
+.live-waiting, .live-notice { justify-content: center; text-align: center; color: var(--chalk); gap: 4px; }
+.waiting-chalk { font: 400 11px var(--stamp); letter-spacing: .24em; text-transform: uppercase; opacity: .7; }
+.room-code { margin: 6px 0 2px; font: 400 clamp(46px, 15vw, 86px)/1 var(--stamp); letter-spacing: .16em; color: var(--chalk-yellow); text-shadow: 3px 4px 0 rgba(40, 18, 8, .4); }
+.waiting-line { display: flex; align-items: center; gap: 8px; margin: 10px 0 22px; font: italic 15px var(--print); opacity: .85; }
+.waiting-dots { display: inline-flex; gap: 4px; }
+.waiting-dots i { width: 5px; height: 5px; border-radius: 50%; background: currentColor; animation: waiting-bob 1.1s infinite; }
+.waiting-dots i:nth-child(2) { animation-delay: .15s; }
+.waiting-dots i:nth-child(3) { animation-delay: .3s; }
+@keyframes waiting-bob { 0%, 60%, 100% { opacity: .25; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-3px); } }
+.live-waiting .primary-action, .live-notice .primary-action { width: min(300px, 80vw); }
+.waiting-copied { margin: 12px 0 0; font: italic 13px var(--print); color: var(--chalk-yellow); overflow-wrap: anywhere; }
+.waiting-hint { margin-top: 16px; font: 400 10px var(--stamp); letter-spacing: .14em; text-transform: uppercase; opacity: .55; }
+.live-notice h2 { margin: 0 0 8px; font: 400 clamp(26px, 7vw, 40px) var(--stamp); letter-spacing: .04em; text-transform: uppercase; }
+.live-notice p { max-width: 42ch; margin: 0 0 22px; font: italic 15px/1.5 var(--print); opacity: .85; }
+
+/* The opponent, as a torn strip off the same register. */
+.opponent-strip {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 6px 14px;
+  width: min(560px, 96vw);
+  margin: 6px 0 10px;
+  padding: 10px 15px 12px;
+  color: var(--ink-blue);
+  background-color: var(--paper);
+  background-image: var(--grain);
+  background-size: 140px 140px;
+  background-blend-mode: multiply;
+  box-shadow: 0 2px 3px rgba(20, 12, 4, .38), 0 9px 18px rgba(20, 12, 4, .34);
+  transform: rotate(-.6deg);
+  clip-path: polygon(0 4px, 16% 0, 33% 5px, 50% 1px, 67% 5px, 84% 0, 100% 4px, 100% calc(100% - 4px), 84% 100%, 67% calc(100% - 5px), 50% calc(100% - 1px), 33% calc(100% - 5px), 16% 100%, 0 calc(100% - 4px));
+}
+.opponent-strip.is-done { filter: saturate(.7) brightness(.97); }
+.opp-who { display: flex; flex-direction: column; min-width: 0; }
+.opp-who b { font: 400 19px/1.1 var(--hand); color: var(--red); }
+.opp-who small { font: 400 11px var(--stamp); letter-spacing: .1em; text-transform: uppercase; opacity: .6; }
+.opp-score { grid-row: 1; grid-column: 2; font: 400 30px/1 var(--hand); white-space: nowrap; text-align: right; }
+.opp-score i { color: var(--red); font-style: normal; padding: 0 2px; }
+.opp-meta { grid-column: 2; display: flex; flex-direction: column; align-items: flex-end; font: 400 10px var(--stamp); letter-spacing: .1em; text-transform: uppercase; opacity: .7; }
+.opp-flag { color: var(--red); opacity: .9; }
+.opp-gone { animation: dot-pulse 1.2s infinite; }
+/* Their last ball, arriving with a jolt so you feel it from across the room. */
+.opp-ball { grid-column: 1; grid-row: 2; display: flex; align-items: baseline; gap: 9px; font-family: var(--hand); animation: opp-ball-in .3s cubic-bezier(.2, 1.2, .4, 1); }
+.opp-ball b { font-size: 21px; opacity: .65; }
+.opp-ball em { font-size: 19px; font-style: normal; color: #1f6b4d; }
+.opp-ball.out em { color: var(--red); }
+@keyframes opp-ball-in { from { opacity: 0; transform: translateX(-8px) scale(.94); } }
+/* In flow rather than pinned to a corner, so it can never land on the overs. */
+.opp-wickets { grid-column: 1; display: flex; align-items: center; gap: 4px; }
+.opp-wickets i { width: 3px; height: 11px; background: rgba(35, 64, 111, .3); }
+.opp-wickets i.gone { background: var(--red); }
+
+.my-side { display: flex; flex-direction: column; align-items: center; flex: 1; justify-content: center; width: 100%; }
+.live-playing .open-book { max-height: min(46vh, 400px); }
+.live-playing .open-book:disabled { cursor: default; filter: drop-shadow(10px 14px 10px rgba(37, 17, 8, .38)) saturate(.75); }
+.live-picking { justify-content: flex-start; padding-top: 56px; }
+.live-picking .book-shelf { width: min(1100px, 100%); }
+.live-picking .section-heading { width: min(1100px, 100%); margin-bottom: 4px; }
+
+/* Result: both cards, the winner's circled. */
+.live-result { justify-content: center; gap: 22px; color: var(--chalk); }
+.live-verdict { font: 400 clamp(26px, 8vw, 52px) var(--stamp); letter-spacing: .05em; text-transform: uppercase; color: var(--chalk-yellow); transform: rotate(-1.5deg); text-shadow: 3px 4px 0 rgba(40, 18, 8, .4); }
+.live-verdict.lost { color: #e7c3ac; }
+.result-pair { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(12px, 3vw, 28px); width: min(620px, 96vw); }
+.result-card { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 20px 14px; color: var(--ink); background-color: var(--paper-hi); background-image: var(--grain); background-size: 140px 140px; background-blend-mode: multiply; border: 1px solid #d0bd8d; box-shadow: 4px 7px 12px rgba(39, 18, 9, .3); transform: rotate(-.8deg); }
+.result-card.theirs { transform: rotate(.9deg); }
+.result-card b { font: 400 17px var(--hand); color: var(--red); }
+.result-card strong { font: 700 clamp(38px, 11vw, 62px)/.9 var(--print); letter-spacing: -.05em; }
+.result-card strong i { color: var(--gold); font-style: normal; }
+.result-card span { font: 400 10px var(--stamp); letter-spacing: .1em; text-transform: uppercase; opacity: .6; text-align: center; }
+.result-card.is-winner { outline: 3px solid var(--gold); outline-offset: 5px; }
+.live-result .gameover-actions { width: min(320px, 86vw); }
+
+/* Start a room, or type into one. */
+.live-invite { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 14px; margin-top: 16px; color: var(--chalk); }
+.host-action { border: 0; padding: 14px 26px; background: var(--gold); color: #402313; font: 400 15px var(--stamp); letter-spacing: .08em; text-transform: uppercase; box-shadow: 4px 5px 0 rgba(44, 21, 9, .33); transform: rotate(-.6deg); cursor: pointer; }
+.invite-or { font: italic 14px var(--print); opacity: .6; }
+.join-line { display: flex; gap: 8px; }
+.join-line input { width: 122px; border: 0; border-bottom: 2px solid rgba(249, 238, 211, .6); padding: 6px 8px; background: transparent; color: var(--chalk-yellow); font: 400 20px var(--stamp); letter-spacing: .2em; text-align: center; outline: 0; }
+.join-line input::placeholder { color: rgba(249, 238, 211, .35); letter-spacing: .2em; }
+.join-line button { border: 1px solid rgba(249, 238, 211, .6); padding: 6px 16px; background: transparent; color: var(--chalk); font: 400 12px var(--stamp); letter-spacing: .12em; text-transform: uppercase; cursor: pointer; }
+.join-line button:disabled { opacity: .3; cursor: default; }
+
+/* From here there is room for the real side-by-side you asked for. */
+@media (min-width: 900px) {
+  .live-playing { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr; align-items: center; column-gap: clamp(20px, 4vw, 54px); width: min(1400px, 100%); margin: 0 auto; }
+  .live-playing .play-topline { grid-column: 1 / -1; grid-row: 1; width: 100%; align-self: start; }
+  .live-playing .my-side { grid-column: 1; grid-row: 2; }
+  /* Their desk, facing yours: a card the same visual weight as your book
+     rather than a strip stretched across a column of empty wood. */
+  .opponent-strip {
+    grid-column: 2; grid-row: 2;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+    width: min(400px, 92%); min-height: 300px; margin: 0 auto;
+    padding: 30px 26px 34px;
+    text-align: center;
+    transform: rotate(.8deg);
+  }
+  .opp-who { align-items: center; }
+  .opp-who b { font-size: 27px; }
+  .opp-who small { font-size: 12px; }
+  .opp-score { font-size: 62px; margin-top: 14px; text-align: center; }
+  .opp-meta { align-items: center; margin-top: 2px; font-size: 11px; }
+  .opp-ball { justify-content: center; margin-top: 20px; }
+  .opp-ball b { font-size: 30px; }
+  .opp-ball em { font-size: 27px; }
+  .opp-wickets { justify-content: center; margin-top: 16px; }
+  .opp-wickets i { width: 4px; height: 15px; }
+  .live-playing .open-book { width: min(620px, 46vw); max-height: min(52vh, 430px); }
+}
+
+@media (max-width: 560px) {
+  .opponent-strip { gap: 5px 10px; padding: 8px 12px 11px; }
+  .opp-score { font-size: 26px; }
+  .opp-ball b { font-size: 18px; }
+  .opp-ball em { font-size: 16px; }
+  .live-playing .open-book { max-height: min(40vh, 330px); }
+  .live-invite { flex-direction: column; gap: 10px; }
+  .result-pair { gap: 10px; }
+}
+
+/* Your own name, asked for once and remembered. */
+.name-tag { display: flex; align-items: center; gap: 9px; margin: 4px 0 18px; color: rgba(249, 238, 211, .8); font: italic 14px var(--print); }
+.name-tag input { width: 168px; border: 0; border-bottom: 1px solid rgba(249, 238, 211, .7); padding: 3px 6px; background: transparent; color: var(--chalk-yellow); font: 400 19px var(--hand); text-align: center; outline: 0; }
+.name-tag input::placeholder { color: rgba(249, 238, 211, .35); font-style: italic; }
+.name-tag input:focus { border-bottom-width: 2px; }
+.live-picking .name-tag { margin-bottom: 10px; }

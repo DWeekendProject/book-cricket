@@ -6,6 +6,8 @@ import { FORMATS, type FormatId } from "../game/formats";
 import { createGame, oversLabel, playBall, simulateTarget, totalRuns, verdictForScores, type GameState } from "../game/gameEngine";
 import { flipPage, type BallResult } from "../game/scoring";
 import { challengeUrl, makeChallenge, type Challenge } from "../utils/challenge";
+import { createRoomCode, isRoomCode } from "../game/room";
+import LiveMatch from "./live-match";
 import { track } from "../utils/analytics";
 import { flipMotionForGesture, type FlipMotion } from "../utils/flipFeel";
 import { CLASSROOM_MURMURS, TEACHER_ALARM, TEACHER_ALL_CLEAR, giveBallHaptic, type ClassroomLine } from "../utils/sensory";
@@ -80,7 +82,7 @@ function BookCover({ book, onChoose }: { book: Book; onChoose: (book: Book) => v
   );
 }
 
-function Setup({ formatId, challenge, invalidChallenge, nemesisName, soundOn, classroomLine, onToggleSound, onNemesisName, onFormat, onBook }: { formatId: FormatId; challenge: Challenge | null; invalidChallenge: boolean; nemesisName: string; soundOn: boolean; classroomLine: string; onToggleSound: () => void; onNemesisName: (name: string) => void; onFormat: (id: FormatId) => void; onBook: (book: Book) => void }) {
+function Setup({ formatId, challenge, invalidChallenge, nemesisName, soundOn, classroomLine, onToggleSound, onNemesisName, onFormat, onBook, onHost, onJoin }: { formatId: FormatId; challenge: Challenge | null; invalidChallenge: boolean; nemesisName: string; soundOn: boolean; classroomLine: string; onToggleSound: () => void; onNemesisName: (name: string) => void; onFormat: (id: FormatId) => void; onBook: (book: Book) => void; onHost: () => void; onJoin: (code: string) => void }) {
   const challengerBook = challenge ? getBook(challenge.book) : null;
   return (
     <main className="setup-shell">
@@ -127,8 +129,41 @@ function Setup({ formatId, challenge, invalidChallenge, nemesisName, soundOn, cl
         <div className="shelf-edge" aria-hidden="true" />
       </section>
 
+      <section className="setup-block live-block">
+        <div className="section-heading"><b>03</b><h2>Or play someone, live</h2><span className="pencil-note">same desk, different houses</span></div>
+        <LiveInvite onHost={onHost} onJoin={onJoin} />
+      </section>
+
       <footer className="desk-footer"><span>Made for the backbenchers</span><span className="desk-doodle">4, 6, OUT?</span></footer>
     </main>
+  );
+}
+
+
+/** Start a room, or type your way into one somebody read out to you. */
+function LiveInvite({ onHost, onJoin }: { onHost: () => void; onJoin: (code: string) => void }) {
+  const [code, setCode] = useState("");
+  const ready = isRoomCode(code);
+  return (
+    <div className="live-invite">
+      <button className="host-action" onClick={onHost}>Start a match</button>
+      <span className="invite-or">or</span>
+      <form
+        className="join-line"
+        onSubmit={(event) => { event.preventDefault(); if (ready) onJoin(code); }}
+      >
+        <input
+          value={code}
+          onChange={(event) => setCode(event.target.value.toUpperCase().replace(/[^A-HJ-NP-Z2-9]/g, "").slice(0, 6))}
+          placeholder="CODE"
+          aria-label="Room code from your friend"
+          inputMode="text"
+          autoCapitalize="characters"
+          spellCheck={false}
+        />
+        <button type="submit" disabled={!ready}>Join</button>
+      </form>
+    </div>
   );
 }
 
@@ -308,7 +343,7 @@ function GameOver({ game, book, opponent, shareState, soundOn, classroomLine, on
   );
 }
 
-export default function BookCricket({ initialChallenge, invalidChallenge = false }: { initialChallenge: Challenge | null; invalidChallenge?: boolean }) {
+export default function BookCricket({ initialChallenge, invalidChallenge = false, initialRoom = null }: { initialChallenge: Challenge | null; invalidChallenge?: boolean; initialRoom?: string | null }) {
   const [formatId, setFormatId] = useState<FormatId>(initialChallenge?.format ?? "quick");
   const [challenge] = useState<Challenge | null>(initialChallenge);
   const [book, setBook] = useState<Book | null>(null);
@@ -321,12 +356,23 @@ export default function BookCricket({ initialChallenge, invalidChallenge = false
   const [nemesisName, setNemesisName] = useState("Akshay");
   const [soloTarget, setSoloTarget] = useState<number | null>(null);
   const [classroomLine, setClassroomLine] = useState("");
+  const [roomCode, setRoomCode] = useState<string | null>(initialRoom);
+  // Your own name, which is a different thing from your nemesis's. Read at
+  // mount rather than in an effect so it is present on the first paint.
+  const [playerName, setPlayerName] = useState(() => {
+    try { return window.localStorage.getItem("book-cricket:name") ?? ""; } catch { return ""; }
+  });
   const flipLock = useRef(false);
 
   useEffect(() => {
     if (initialChallenge) track("challenge_opened", initialChallenge);
     track("site_opened");
   }, [initialChallenge]);
+
+  const nameMe = (next: string) => {
+    setPlayerName(next);
+    try { window.localStorage.setItem("book-cricket:name", next); } catch { /* storage off */ }
+  };
 
   // The room runs from the moment sound is on, so the first flip already has
   // forty people talking behind it.
@@ -411,6 +457,21 @@ export default function BookCricket({ initialChallenge, invalidChallenge = false
     track("replay_started");
   };
 
+  const hostRoom = () => {
+    const code = createRoomCode();
+    if (soundOn) playTick(1.2);
+    window.history.replaceState(null, "", `?room=${code}`);
+    setRoomCode(code);
+    track("game_started", { format: formatId, book: "live" });
+  };
+
+  const joinRoom = (code: string) => {
+    if (!isRoomCode(code)) return;
+    if (soundOn) playTick(1.2);
+    window.history.replaceState(null, "", `?room=${code}`);
+    setRoomCode(code);
+  };
+
   const toggleSound = () => {
     if (soundOn) {
       setMuted(true);
@@ -446,7 +507,23 @@ export default function BookCricket({ initialChallenge, invalidChallenge = false
     } catch { setShareState("Could not copy. Please allow clipboard access and try again."); }
   };
 
-  if (!book || !game) return <Setup formatId={formatId} challenge={challenge} invalidChallenge={invalidChallenge} nemesisName={nemesisName} soundOn={soundOn} classroomLine={classroomLine} onToggleSound={toggleSound} onNemesisName={setNemesisName} onFormat={chooseFormat} onBook={chooseBook} />;
+  if (roomCode) {
+    return (
+      <LiveMatch
+        code={roomCode}
+        name={playerName}
+        onName={nameMe}
+        format={formatId}
+        soundOn={soundOn}
+        onLeave={() => {
+          setRoomCode(null);
+          if (typeof window !== "undefined") window.history.replaceState(null, "", window.location.pathname);
+          if (soundOn) playTick(0.8);
+        }}
+      />
+    );
+  }
+  if (!book || !game) return <Setup formatId={formatId} challenge={challenge} invalidChallenge={invalidChallenge} nemesisName={nemesisName} soundOn={soundOn} classroomLine={classroomLine} onToggleSound={toggleSound} onNemesisName={setNemesisName} onFormat={chooseFormat} onBook={chooseBook} onHost={hostRoom} onJoin={joinRoom} />;
   const opponent: Opponent = challenge
     ? { name: "Friend", target: challenge.target, kind: "friend" }
     : { name: nemesisName.trim() || "Akshay", target: soloTarget ?? 0, kind: "nemesis" };

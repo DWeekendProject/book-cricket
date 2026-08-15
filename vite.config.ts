@@ -14,6 +14,12 @@ const isCodexSeatbeltSandbox = process.env.CODEX_SANDBOX === "seatbelt";
 const localBindingConfig = {
   main: "./worker/index.ts",
   compatibility_flags: ["nodejs_compat"],
+  // One object per live match. SQLite-backed, which is the only kind the
+  // Workers free plan allows, and the only kind that needs a migration tag.
+  durable_objects: {
+    bindings: [{ name: "MATCH_ROOMS", class_name: "MatchRoom" }],
+  },
+  migrations: [{ tag: "v1", new_sqlite_classes: ["MatchRoom"] }],
   d1_databases: d1
     ? [
         {

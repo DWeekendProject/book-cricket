@@ -1,10 +1,14 @@
 /** Cloudflare Worker entry point for the vinext-starter template. */
 import { handleImageOptimization, DEFAULT_DEVICE_SIZES, DEFAULT_IMAGE_SIZES } from "vinext/server/image-optimization";
 import handler from "vinext/server/app-router-entry";
+import { isRoomCode } from "../game/room";
+
+export { MatchRoom } from "./match-room";
 
 interface Env {
   ASSETS: Fetcher;
   DB: D1Database;
+  MATCH_ROOMS: DurableObjectNamespace;
   IMAGES: {
     input(stream: ReadableStream): {
       transform(options: Record<string, unknown>): {
@@ -28,6 +32,14 @@ interface ExecutionContext {
 const worker = {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
+
+    // Live matches bypass the app router entirely: one Durable Object per room
+    // code, addressed by that code so both players land in the same object.
+    if (url.pathname === "/api/room") {
+      const code = url.searchParams.get("code");
+      if (!isRoomCode(code)) return new Response("Bad room code", { status: 400 });
+      return env.MATCH_ROOMS.get(env.MATCH_ROOMS.idFromName(code)).fetch(request);
+    }
 
     if (url.pathname === "/_vinext/image") {
       const allowedWidths = [...DEFAULT_DEVICE_SIZES, ...DEFAULT_IMAGE_SIZES];

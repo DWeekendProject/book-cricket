@@ -16,6 +16,7 @@
  *    each other, or the game has no stakes.
  */
 
+import type { BallResult } from "../game/scoring";
 import type { ClassroomLine } from "./sensory";
 
 type NoiseKind = "pink" | "white";
@@ -666,6 +667,23 @@ export function playWicket() {
     burst(e, { kind: "white", when: knock.at, dur: 0.018, gain: knock.gain * 0.5, freq: rand(2200, 3800), q: 6 });
   }
   reaction(e, { peak: 0.16, dur: 2.3, mood: "down", when: 0.16 });
+}
+
+/** Somebody else's ball, heard from their desk rather than yours. Same events,
+ *  played small and dull and without the crowd, so you can tell your opponent
+ *  just got out without it competing with your own innings. */
+export function playDistantBall(result: BallResult) {
+  const e = live();
+  if (!e) return;
+  if (result === "wicket") {
+    for (const [index, freq] of [230, 168, 300].entries()) {
+      body(e, { freq, freqTo: freq * 0.6, dur: 0.07, gain: 0.055 - index * 0.012, when: index * 0.05 });
+    }
+    return;
+  }
+  const weight = result === 6 ? 0.6 : result === 4 ? 0.45 : 0.2;
+  body(e, { freq: 200 - weight * 30, freqTo: 95, dur: 0.05, gain: 0.05 + weight * 0.05 });
+  burst(e, { kind: "white", dur: 0.014, gain: 0.03 + weight * 0.03, freq: 1500, q: 4 });
 }
 
 /** The end of the period. Inharmonic partials because a struck metal plate is

@@ -1,5 +1,6 @@
 import BookCricket from "./book-cricket";
 import { parseChallenge } from "../utils/challenge";
+import { isRoomCode } from "../game/room";
 
 export default async function Home({
   searchParams,
@@ -12,5 +13,12 @@ export default async function Home({
     if (typeof value === "string") params.set(key, value);
   }
   const initialChallenge = parseChallenge(params);
-  return <BookCricket initialChallenge={initialChallenge} invalidChallenge={params.has("challenge") && !initialChallenge} />;
+  const room = params.get("room");
+  return (
+    <BookCricket
+      initialChallenge={initialChallenge}
+      invalidChallenge={params.has("challenge") && !initialChallenge}
+      initialRoom={isRoomCode(room) ? room : null}
+    />
+  );
 }
