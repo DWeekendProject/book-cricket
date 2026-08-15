@@ -529,7 +529,10 @@ button:focus-visible { outline: 3px solid var(--chalk-yellow); outline-offset: 4
 
 .gameover-actions { color: var(--chalk); }
 .gameover-actions button { width: 100%; border: 0; cursor: pointer; text-transform: uppercase; }
-.primary-action { padding: 16px 26px; background: var(--chalk-yellow); color: #402313; font: 400 18px var(--stamp); letter-spacing: .06em; box-shadow: 5px 6px 0 rgba(44, 21, 9, .35); transform: rotate(.5deg); transition: transform .1s ease, box-shadow .1s ease; }
+/* Self-contained: it used to borrow `border: 0` and its casing from
+   `.gameover-actions button`, so the first time it was used anywhere else it
+   came out bordered and in title case. */
+.primary-action { border: 0; padding: 16px 26px; background: var(--chalk-yellow); color: #402313; font: 400 18px var(--stamp); letter-spacing: .06em; text-transform: uppercase; cursor: pointer; box-shadow: 5px 6px 0 rgba(44, 21, 9, .35); transform: rotate(.5deg); transition: transform .1s ease, box-shadow .1s ease; }
 .primary-action:hover { transform: rotate(.5deg) translate(-1px, -1px); box-shadow: 6px 8px 0 rgba(44, 21, 9, .35); }
 .primary-action:active { transform: rotate(.5deg) translate(3px, 4px); box-shadow: 1px 2px 0 rgba(44, 21, 9, .35); }
 .share-action { margin-top: 14px; padding: 14px 20px; color: var(--chalk); background: transparent; border: 1px solid rgba(247, 235, 208, .6) !important; font: 400 13px var(--stamp) !important; letter-spacing: .12em; }
@@ -703,15 +706,47 @@ button:focus-visible { outline: 3px solid var(--chalk-yellow); outline-offset: 4
 .result-card.is-winner { outline: 3px solid var(--gold); outline-offset: 5px; }
 .live-result .gameover-actions { width: min(320px, 86vw); }
 
-/* Start a room, or type into one. */
-.live-invite { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 14px; margin-top: 16px; color: var(--chalk); }
-.host-action { border: 0; padding: 14px 26px; background: var(--gold); color: #402313; font: 400 15px var(--stamp); letter-spacing: .08em; text-transform: uppercase; box-shadow: 4px 5px 0 rgba(44, 21, 9, .33); transform: rotate(-.6deg); cursor: pointer; }
-.invite-or { font: italic 14px var(--print); opacity: .6; }
-.join-line { display: flex; gap: 8px; }
-.join-line input { width: 122px; border: 0; border-bottom: 2px solid rgba(249, 238, 211, .6); padding: 6px 8px; background: transparent; color: var(--chalk-yellow); font: 400 20px var(--stamp); letter-spacing: .2em; text-align: center; outline: 0; }
-.join-line input::placeholder { color: rgba(249, 238, 211, .35); letter-spacing: .2em; }
-.join-line button { border: 1px solid rgba(249, 238, 211, .6); padding: 6px 16px; background: transparent; color: var(--chalk); font: 400 12px var(--stamp); letter-spacing: .12em; text-transform: uppercase; cursor: pointer; }
+/* Step 03: the two people you could be playing, side by side, offered only
+   once a book is in your hand. */
+.who-block { margin-top: 30px; }
+.opponent-choice { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(14px, 2.5vw, 30px); width: min(880px, 100%); margin: 20px auto 0; }
+.opponent-choice.single { grid-template-columns: 1fr; max-width: 460px; }
+.who-card {
+  display: flex; flex-direction: column; align-items: center; gap: 9px;
+  padding: 22px 20px 24px;
+  color: var(--ink);
+  background-color: var(--paper-hi);
+  background-image: var(--grain);
+  background-size: 140px 140px;
+  background-blend-mode: multiply;
+  border: 1px solid #d0bd8d;
+  box-shadow: 4px 6px 0 rgba(44, 21, 9, .22), 6px 10px 16px rgba(39, 18, 9, .3);
+  transform: rotate(-.5deg);
+  transition: opacity .18s ease, filter .18s ease;
+}
+.opponent-choice > .who-card:nth-child(2) { transform: rotate(.6deg); }
+/* Dimmed rather than hidden, so you can see what is coming before you pick. */
+.who-card.is-waiting { opacity: .5; filter: saturate(.6); }
+.who-card b { font: 400 clamp(17px, 2.2vw, 21px) var(--hand); color: var(--red); }
+.who-card p { margin: 0; max-width: 30ch; font: italic 13px/1.5 var(--print); text-align: center; opacity: .72; }
+.who-card .primary-action, .who-card .host-action { width: 100%; margin-top: 6px; }
+.who-card button:disabled { cursor: default; opacity: .45; box-shadow: none; }
+.who-card .nemesis-line { display: flex; align-items: baseline; justify-content: center; gap: 8px; width: auto; margin: 0; color: rgba(58, 42, 24, .8); font: italic 13px var(--print); }
+.who-card .nemesis-line input { min-width: 0; width: 150px; border: 0; border-bottom: 1px solid rgba(70, 50, 29, .5); border-radius: 0; padding: 2px 5px; outline: 0; color: var(--ink-blue); background: transparent; font: 400 21px var(--hand); text-align: center; transform: rotate(-.8deg); }
+.who-card .nemesis-line input:focus { border-bottom-width: 2px; }
+.host-action { border: 0; padding: 16px 26px; background: var(--gold); color: #402313; font: 400 18px var(--stamp); letter-spacing: .06em; text-transform: uppercase; box-shadow: 5px 6px 0 rgba(44, 21, 9, .35); transform: rotate(-.4deg); cursor: pointer; transition: transform .1s ease, box-shadow .1s ease; }
+.host-action:hover { transform: rotate(-.4deg) translate(-1px, -1px); box-shadow: 6px 8px 0 rgba(44, 21, 9, .35); }
+.host-action:active { transform: rotate(-.4deg) translate(3px, 4px); box-shadow: 1px 2px 0 rgba(44, 21, 9, .35); }
+.join-line { display: flex; align-items: center; gap: 7px; margin-top: 4px; }
+.join-label { font: italic 12px var(--print); opacity: .6; }
+.join-line input { width: 104px; border: 0; border-bottom: 2px solid rgba(70, 50, 29, .4); padding: 4px 6px; background: transparent; color: var(--ink-blue); font: 400 17px var(--stamp); letter-spacing: .16em; text-align: center; outline: 0; }
+.join-line input::placeholder { color: rgba(70, 50, 29, .3); }
+.join-line button { border: 1px solid rgba(70, 50, 29, .45); padding: 5px 13px; background: transparent; color: var(--ink); font: 400 11px var(--stamp); letter-spacing: .12em; text-transform: uppercase; cursor: pointer; }
 .join-line button:disabled { opacity: .3; cursor: default; }
+
+/* The book you have chosen, lifted off the shelf. */
+.book-cover.is-picked { transform: translateY(-14px) rotate(-1deg) !important; filter: brightness(1.07); box-shadow: inset 6px 0 rgba(0, 0, 0, .17), inset 9px 0 rgba(255, 255, 255, .07), 5px 8px 0 #d7c597, 8px 14px 16px rgba(39, 18, 9, .45), 0 0 0 3px var(--gold); }
+.picked-tick { position: absolute; top: -13px; left: -10px; z-index: 3; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--gold); color: #402313; font: 400 17px var(--stamp); box-shadow: 2px 3px 5px rgba(39, 18, 9, .4); transform: rotate(9deg); }
 
 /* From here there is room for the real side-by-side you asked for. */
 @media (min-width: 900px) {
@@ -757,3 +792,9 @@ button:focus-visible { outline: 3px solid var(--chalk-yellow); outline-offset: 4
 .name-tag input::placeholder { color: rgba(249, 238, 211, .35); font-style: italic; }
 .name-tag input:focus { border-bottom-width: 2px; }
 .live-picking .name-tag { margin-bottom: 10px; }
+
+@media (max-width: 760px) {
+  .opponent-choice { grid-template-columns: 1fr; gap: 14px; }
+  .who-card { padding: 18px 16px 20px; }
+  .picked-tick { width: 26px; height: 26px; font-size: 15px; top: -10px; right: -6px; }
+}

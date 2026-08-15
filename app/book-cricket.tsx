@@ -61,9 +61,14 @@ function FormatSelector({ selected, locked, onSelect }: { selected: FormatId; lo
   );
 }
 
-function BookCover({ book, onChoose }: { book: Book; onChoose: (book: Book) => void }) {
+function BookCover({ book, selected, onChoose }: { book: Book; selected: boolean; onChoose: (book: Book) => void }) {
   return (
-    <button className={`book-cover ${book.className}`} onClick={() => onChoose(book)} aria-label={`Play with ${book.title}, ${book.pages} pages`}>
+    <button
+      className={`book-cover ${book.className} ${selected ? "is-picked" : ""}`}
+      aria-pressed={selected}
+      onClick={() => onChoose(book)}
+      aria-label={`Pick ${book.title}, ${book.pages} pages`}
+    >
       <span className="book-spine" aria-hidden="true" />
       <span className="book-pages">{book.pages} pp</span>
       <span className="book-doodle">{book.doodle}</span>
@@ -78,11 +83,78 @@ function BookCover({ book, onChoose }: { book: Book; onChoose: (book: Book) => v
         <span className="label-row"><b>Name</b><Scrawl /></span>
         <span className="label-row"><b>Class</b><i>{book.scribble}</i><b>Roll</b><i>{book.roll}</i></span>
       </span>
+      {selected && <span className="picked-tick" aria-hidden="true">✓</span>}
     </button>
   );
 }
 
-function Setup({ formatId, challenge, invalidChallenge, nemesisName, soundOn, classroomLine, onToggleSound, onNemesisName, onFormat, onBook, onHost, onJoin }: { formatId: FormatId; challenge: Challenge | null; invalidChallenge: boolean; nemesisName: string; soundOn: boolean; classroomLine: string; onToggleSound: () => void; onNemesisName: (name: string) => void; onFormat: (id: FormatId) => void; onBook: (book: Book) => void; onHost: () => void; onJoin: (code: string) => void }) {
+/** Who you are playing, asked last.
+ *
+ *  This used to be two things fighting each other: a nemesis name in step one,
+ *  before you had chosen anything, and a live-match block in step three that
+ *  you could never reach because tapping a book launched you straight into a
+ *  solo game. Both are the same question — who is at the other end — so they
+ *  are now one step, asked after the book is in your hand. */
+function Opponents({ picked, challenge, nemesisName, joinCode, onNemesisName, onJoinCode, onPlaySolo, onHost, onJoin }: {
+  picked: Book | null; challenge: Challenge | null; nemesisName: string; joinCode: string;
+  onNemesisName: (name: string) => void; onJoinCode: (code: string) => void;
+  onPlaySolo: () => void; onHost: () => void; onJoin: (code: string) => void;
+}) {
+  const ready = Boolean(picked);
+  const canJoin = isRoomCode(joinCode);
+
+  if (challenge) {
+    return (
+      <div className="opponent-choice single">
+        <section className="who-card">
+          <b>Chasing a friend</b>
+          <p>{challenge.target} to beat, set on {getBook(challenge.book)?.title ?? "their book"}.</p>
+          <button className="primary-action" disabled={!ready} onClick={onPlaySolo}>
+            {ready ? `Start the chase with ${picked?.title}` : "Pick a book first"}
+          </button>
+        </section>
+      </div>
+    );
+  }
+
+  return (
+    <div className="opponent-choice">
+      <section className={`who-card ${ready ? "" : "is-waiting"}`}>
+        <b>Your class nemesis</b>
+        <label className="nemesis-line">
+          <span>They bat first</span>
+          <input value={nemesisName} maxLength={18} onChange={(event) => onNemesisName(event.target.value)} aria-label="Name your class nemesis" />
+        </label>
+        <p>They set a target, you chase it. One flip, one ball.</p>
+        <button className="primary-action" disabled={!ready} onClick={onPlaySolo}>
+          {ready ? `Play ${nemesisName.trim() || "them"}` : "Pick a book first"}
+        </button>
+      </section>
+
+      <section className={`who-card ${ready ? "" : "is-waiting"}`}>
+        <b>A friend, right now</b>
+        <p>Send a link and you both flip at the same desk, watching each other score.</p>
+        <button className="host-action" disabled={!ready} onClick={onHost}>
+          {ready ? "Invite a friend" : "Pick a book first"}
+        </button>
+        <form className="join-line" onSubmit={(event) => { event.preventDefault(); if (canJoin) onJoin(joinCode); }}>
+          <span className="join-label">got a code?</span>
+          <input
+            value={joinCode}
+            onChange={(event) => onJoinCode(event.target.value.toUpperCase().replace(/[^A-HJ-NP-Z2-9]/g, "").slice(0, 6))}
+            placeholder="CODE"
+            aria-label="Room code from your friend"
+            autoCapitalize="characters"
+            spellCheck={false}
+          />
+          <button type="submit" disabled={!canJoin}>Join</button>
+        </form>
+      </section>
+    </div>
+  );
+}
+
+function Setup({ formatId, challenge, invalidChallenge, nemesisName, picked, joinCode, soundOn, classroomLine, onToggleSound, onNemesisName, onJoinCode, onFormat, onBook, onPlaySolo, onHost, onJoin }: { formatId: FormatId; challenge: Challenge | null; invalidChallenge: boolean; nemesisName: string; picked: Book | null; joinCode: string; soundOn: boolean; classroomLine: string; onToggleSound: () => void; onNemesisName: (name: string) => void; onJoinCode: (code: string) => void; onFormat: (id: FormatId) => void; onBook: (book: Book) => void; onPlaySolo: () => void; onHost: () => void; onJoin: (code: string) => void }) {
   const challengerBook = challenge ? getBook(challenge.book) : null;
   return (
     <main className="setup-shell">
@@ -114,56 +186,25 @@ function Setup({ formatId, challenge, invalidChallenge, nemesisName, soundOn, cl
       <section className="setup-block format-block">
         <div className="section-heading"><b>01</b><h2>Pick the match</h2><span className="pencil-note">last bench rules apply</span></div>
         <FormatSelector selected={formatId} locked={Boolean(challenge)} onSelect={onFormat} />
-        {!challenge && (
-          <label className="nemesis-line">
-            <span>Your class nemesis</span>
-            <input value={nemesisName} maxLength={18} onChange={(event) => onNemesisName(event.target.value)} aria-label="Name your class nemesis" />
-            <small>They bat first. You get their target.</small>
-          </label>
-        )}
       </section>
 
       <section className="setup-block books-block">
-        <div className="section-heading"><b>02</b><h2>Choose your weapon</h2><span className="pencil-note">tap a book to play →</span></div>
-        <div className="book-shelf">{BOOKS.map((book) => <BookCover key={book.id} book={book} onChoose={onBook} />)}</div>
+        <div className="section-heading"><b>02</b><h2>Choose your weapon</h2><span className="pencil-note">{picked ? `${picked.title} it is →` : "tap one to pick it →"}</span></div>
+        <div className="book-shelf">{BOOKS.map((book) => <BookCover key={book.id} book={book} selected={picked?.id === book.id} onChoose={onBook} />)}</div>
         <div className="shelf-edge" aria-hidden="true" />
       </section>
 
-      <section className="setup-block live-block">
-        <div className="section-heading"><b>03</b><h2>Or play someone, live</h2><span className="pencil-note">same desk, different houses</span></div>
-        <LiveInvite onHost={onHost} onJoin={onJoin} />
+      <section className="setup-block who-block">
+        <div className="section-heading"><b>03</b><h2>Who are you playing?</h2><span className="pencil-note">{picked ? "go on then" : "after you pick a book"}</span></div>
+        <Opponents
+          picked={picked} challenge={challenge} nemesisName={nemesisName} joinCode={joinCode}
+          onNemesisName={onNemesisName} onJoinCode={onJoinCode}
+          onPlaySolo={onPlaySolo} onHost={onHost} onJoin={onJoin}
+        />
       </section>
 
       <footer className="desk-footer"><span>Made for the backbenchers</span><span className="desk-doodle">4, 6, OUT?</span></footer>
     </main>
-  );
-}
-
-
-/** Start a room, or type your way into one somebody read out to you. */
-function LiveInvite({ onHost, onJoin }: { onHost: () => void; onJoin: (code: string) => void }) {
-  const [code, setCode] = useState("");
-  const ready = isRoomCode(code);
-  return (
-    <div className="live-invite">
-      <button className="host-action" onClick={onHost}>Start a match</button>
-      <span className="invite-or">or</span>
-      <form
-        className="join-line"
-        onSubmit={(event) => { event.preventDefault(); if (ready) onJoin(code); }}
-      >
-        <input
-          value={code}
-          onChange={(event) => setCode(event.target.value.toUpperCase().replace(/[^A-HJ-NP-Z2-9]/g, "").slice(0, 6))}
-          placeholder="CODE"
-          aria-label="Room code from your friend"
-          inputMode="text"
-          autoCapitalize="characters"
-          spellCheck={false}
-        />
-        <button type="submit" disabled={!ready}>Join</button>
-      </form>
-    </div>
   );
 }
 
@@ -359,6 +400,8 @@ export default function BookCricket({ initialChallenge, invalidChallenge = false
   const [roomCode, setRoomCode] = useState<string | null>(initialRoom);
   // Your own name, which is a different thing from your nemesis's. Read at
   // mount rather than in an effect so it is present on the first paint.
+  const [pickedBook, setPickedBook] = useState<Book | null>(null);
+  const [joinCode, setJoinCode] = useState("");
   const [playerName, setPlayerName] = useState(() => {
     try { return window.localStorage.getItem("book-cricket:name") ?? ""; } catch { return ""; }
   });
@@ -417,10 +460,18 @@ export default function BookCricket({ initialChallenge, invalidChallenge = false
   };
 
   const chooseBook = (selected: Book) => {
-    setBook(selected); setGame(createGame(formatId)); setLastFlip(null); setShareState("");
+    setPickedBook(selected);
+    if (soundOn) playTick(1.1);
+    track("book_selected", { book: selected.id });
+  };
+
+  /** Picking a book no longer starts a match — choosing an opponent does. */
+  const startSolo = () => {
+    if (!pickedBook) return;
+    setBook(pickedBook); setGame(createGame(formatId)); setLastFlip(null); setShareState("");
     if (soundOn) playBookThud();
     if (!challenge) setSoloTarget(simulateTarget(formatId));
-    track("book_selected", { book: selected.id }); track("game_started", { format: formatId, book: selected.id });
+    track("game_started", { format: formatId, book: pickedBook.id });
   };
 
   const handleFlip = useCallback((motion: FlipMotion) => {
@@ -458,6 +509,7 @@ export default function BookCricket({ initialChallenge, invalidChallenge = false
   };
 
   const hostRoom = () => {
+    if (!pickedBook) return;
     const code = createRoomCode();
     if (soundOn) playTick(1.2);
     window.history.replaceState(null, "", `?room=${code}`);
@@ -514,6 +566,7 @@ export default function BookCricket({ initialChallenge, invalidChallenge = false
         name={playerName}
         onName={nameMe}
         format={formatId}
+        initialBook={pickedBook?.id ?? null}
         soundOn={soundOn}
         onLeave={() => {
           setRoomCode(null);
@@ -523,7 +576,16 @@ export default function BookCricket({ initialChallenge, invalidChallenge = false
       />
     );
   }
-  if (!book || !game) return <Setup formatId={formatId} challenge={challenge} invalidChallenge={invalidChallenge} nemesisName={nemesisName} soundOn={soundOn} classroomLine={classroomLine} onToggleSound={toggleSound} onNemesisName={setNemesisName} onFormat={chooseFormat} onBook={chooseBook} onHost={hostRoom} onJoin={joinRoom} />;
+  if (!book || !game) return (
+    <Setup
+      formatId={formatId} challenge={challenge} invalidChallenge={invalidChallenge}
+      nemesisName={nemesisName} picked={pickedBook} joinCode={joinCode}
+      soundOn={soundOn} classroomLine={classroomLine}
+      onToggleSound={toggleSound} onNemesisName={setNemesisName} onJoinCode={setJoinCode}
+      onFormat={chooseFormat} onBook={chooseBook}
+      onPlaySolo={startSolo} onHost={hostRoom} onJoin={joinRoom}
+    />
+  );
   const opponent: Opponent = challenge
     ? { name: "Friend", target: challenge.target, kind: "friend" }
     : { name: nemesisName.trim() || "Akshay", target: soloTarget ?? 0, kind: "nemesis" };

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { BOOKS, getBook, type Book } from "../data/books";
+import { BOOKS, getBook, type Book, type BookId } from "../data/books";
 import { FORMATS } from "../game/formats";
 import type { FormatId } from "../game/formats";
 import { oversLabel } from "../game/gameEngine";
@@ -126,7 +126,7 @@ function LiveBook({ book, player, flipping, motion, onFlip }: { book: Book; play
   );
 }
 
-export default function LiveMatch({ code, name, format, soundOn, onName, onLeave }: { code: string; name: string; format: FormatId; soundOn: boolean; onName: (name: string) => void; onLeave: () => void }) {
+export default function LiveMatch({ code, name, format, initialBook = null, soundOn, onName, onLeave }: { code: string; name: string; format: FormatId; initialBook?: BookId | null; soundOn: boolean; onName: (name: string) => void; onLeave: () => void }) {
   const room = useRoom(code, name, format);
   const [flipping, setFlipping] = useState(false);
   const [motion, setMotion] = useState(() => flipMotionForGesture("tap"));
@@ -143,6 +143,15 @@ export default function LiveMatch({ code, name, format, soundOn, onName, onLeave
   // proposal, and using it to render would show the joiner the wrong number of
   // wickets whenever the two disagree.
   const live = state?.format ?? format;
+
+  // Hosts arrive having already chosen; only the person following a link has
+  // to pick once they are in the room.
+  const claimed = useRef(false);
+  useEffect(() => {
+    if (claimed.current || !initialBook || !me || me.book) return;
+    claimed.current = true;
+    room.pickBook(initialBook);
+  }, [initialBook, me, room]);
 
   // Sound for both desks: yours in full, theirs small and dry.
   useEffect(() => {
