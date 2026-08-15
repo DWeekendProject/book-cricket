@@ -641,7 +641,36 @@ button:focus-visible { outline: 3px solid var(--chalk-yellow); outline-offset: 4
 .waiting-dots i:nth-child(3) { animation-delay: .3s; }
 @keyframes waiting-bob { 0%, 60%, 100% { opacity: .25; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-3px); } }
 .live-waiting .primary-action, .live-notice .primary-action { width: min(300px, 80vw); }
-.waiting-copied { margin: 12px 0 0; font: italic 13px var(--print); color: var(--chalk-yellow); overflow-wrap: anywhere; }
+/* The invite link, sitting in the open with one button beside it. It used to
+   be a "Send the link" button that opened the operating system's share sheet,
+   which on a laptop is a menu of Notes and Reminders standing between you and
+   a URL you can see. */
+.invite-link { display: flex; width: min(430px, 92vw); box-shadow: 4px 5px 0 rgba(44, 21, 9, .28); }
+.invite-link input {
+  flex: 1; min-width: 0;
+  border: 0; padding: 13px 14px;
+  color: #3f2b16;
+  background: var(--paper-hi);
+  font: 400 13px var(--print);
+  text-overflow: ellipsis;
+  outline: 0;
+  cursor: text;
+}
+.invite-link input:focus { background: #fffaea; }
+.invite-link button {
+  flex: none;
+  border: 0; border-left: 1px solid rgba(70, 50, 29, .25);
+  padding: 13px 20px;
+  background: var(--chalk-yellow);
+  color: #402313;
+  font: 400 14px var(--stamp);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background .15s ease, color .15s ease;
+}
+.invite-link button:hover { background: var(--gold); }
+.invite-link button.is-copied { background: #2f6b4c; color: var(--chalk); }
 .waiting-hint { margin-top: 16px; font: 400 10px var(--stamp); letter-spacing: .14em; text-transform: uppercase; opacity: .55; }
 .live-notice h2 { margin: 0 0 8px; font: 400 clamp(26px, 7vw, 40px) var(--stamp); letter-spacing: .04em; text-transform: uppercase; }
 .live-notice p { max-width: 42ch; margin: 0 0 22px; font: italic 15px/1.5 var(--print); opacity: .85; }

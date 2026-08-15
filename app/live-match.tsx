@@ -130,7 +130,9 @@ export default function LiveMatch({ code, name, format, initialBook = null, soun
   const room = useRoom(code, name, format);
   const [flipping, setFlipping] = useState(false);
   const [motion, setMotion] = useState(() => flipMotionForGesture("tap"));
-  const [copied, setCopied] = useState("");
+  const [copyState, setCopyState] = useState<"idle" | "done" | "manual">("idle");
+  // Built once on the client; the server has no origin to build it from.
+  const [inviteUrl] = useState(() => (typeof window === "undefined" ? "" : `${window.location.origin}/?room=${code}`));
   const pending = useRef(false);
   const seenBalls = useRef({ me: -1, opponent: -1 });
   const announced = useRef(false);
@@ -203,13 +205,20 @@ export default function LiveMatch({ code, name, format, initialBook = null, soun
     window.setTimeout(() => { setFlipping(false); pending.current = false; }, 320);
   };
 
-  const share = async () => {
-    const url = `${window.location.origin}/?room=${code}`;
+  const linkField = useRef<HTMLInputElement>(null);
+
+  const copy = async () => {
     try {
-      if (navigator.share) { await navigator.share({ title: "Book Cricket", text: "Play me at Book Cricket", url }); return; }
-      await navigator.clipboard.writeText(url);
-      setCopied("Link copied — send it to them");
-    } catch { setCopied(url); }
+      await navigator.clipboard.writeText(inviteUrl);
+      setCopyState("done");
+      window.setTimeout(() => setCopyState("idle"), 1800);
+    } catch {
+      // Blocked: an insecure origin, a denied permission, or a browser that
+      // wants a closer gesture. Select the whole link so the shortcut or a
+      // long-press works straight away, rather than leaving the button inert.
+      linkField.current?.select();
+      setCopyState("manual");
+    }
   };
 
   if (connection === "full") {
@@ -234,9 +243,25 @@ export default function LiveMatch({ code, name, format, initialBook = null, soun
           <span className="waiting-dots" aria-hidden="true"><i /><i /><i /></span>
         </p>
         <NameTag name={name} onName={rename} />
-        <button className="primary-action" onClick={share}>Send the link</button>
-        {copied && <p className="waiting-copied" role="status">{copied}</p>}
-        <small className="waiting-hint">{FORMATS[format].label} · {FORMATS[format].detail} · they can also type the code in</small>
+
+        {/* The link, present rather than promised. Tapping the field selects
+            the whole thing, so there is a way through even where the clipboard
+            API is blocked. */}
+        <div className="invite-link">
+          <input
+            ref={linkField}
+            readOnly
+            value={inviteUrl}
+            suppressHydrationWarning
+            aria-label="Invite link"
+            onFocus={(event) => event.currentTarget.select()}
+          />
+          <button className={copyState === "done" ? "is-copied" : ""} onClick={copy}>
+            {copyState === "done" ? "Copied" : copyState === "manual" ? "Copy it" : "Copy"}
+          </button>
+        </div>
+
+        <small className="waiting-hint">{FORMATS[format].label} · {FORMATS[format].detail} · or they can type the code in</small>
       </main>
     );
   }
