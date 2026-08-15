@@ -367,14 +367,16 @@ button:focus-visible { outline: 3px solid var(--chalk-yellow); outline-offset: 4
   z-index: 12;
   top: 92px;
   right: clamp(14px, 2.2vw, 38px);
-  width: min(240px, 20vw);
+  width: min(310px, 25vw);
   max-height: calc(100svh - 130px);
   overflow: auto;
   padding: 17px 15px 15px 28px;
   color: var(--ink-blue);
   text-align: left;
   background-color: #eee5ca;
-  background-image: var(--grain), repeating-linear-gradient(0deg, transparent 0 23px, var(--ink-blue-soft) 24px 25px);
+  /* Rule spacing tracks the 30px line-height below, so the writing always
+     lands on a line instead of drifting between them. */
+  background-image: var(--grain), repeating-linear-gradient(0deg, transparent 0 28px, var(--ink-blue-soft) 29px 30px);
   background-size: 140px 140px, auto;
   background-blend-mode: multiply, normal;
   border: 1px solid #d6c79f;
@@ -397,10 +399,10 @@ button:focus-visible { outline: 3px solid var(--chalk-yellow); outline-offset: 4
     radial-gradient(circle 5px at 52% 79%, rgba(52, 32, 14, .62) 0 78%, rgba(255, 248, 228, .5) 82% 92%, transparent 94%);
 }
 .copy-heading { display: flex; flex-direction: column; margin-bottom: 8px; font-family: var(--hand); color: var(--red); }
-.copy-heading strong { font: 400 20px/1.1 var(--hand); text-decoration: underline; text-underline-offset: 3px; }
-.copy-heading span { margin-top: 3px; color: var(--ink-blue); font-size: 14px; }
-.score-copy section > b { display: block; margin: 8px 0 2px; color: var(--red); font: 400 13px var(--hand); }
-.score-copy p { margin: 0; min-height: 25px; overflow-wrap: anywhere; font: 400 15px/25px var(--hand); }
+.copy-heading strong { font: 400 25px/1.1 var(--hand); text-decoration: underline; text-underline-offset: 3px; }
+.copy-heading span { margin-top: 4px; color: var(--ink-blue); font-size: 17px; }
+.score-copy section > b { display: block; margin: 9px 0 2px; color: var(--red); font: 400 16px var(--hand); }
+.score-copy p { margin: 0; min-height: 30px; overflow-wrap: anywhere; font: 400 19px/30px var(--hand); }
 
 /* --------------------------------------------------------------------------
    The book itself
@@ -416,13 +418,13 @@ button:focus-visible { outline: 3px solid var(--chalk-yellow); outline-offset: 4
 .stack-left { left: -1.5%; transform: rotate(-.8deg); }
 .stack-right { right: -1.5%; transform: rotate(.8deg); }
 .gutter { position: absolute; z-index: 8; top: 1%; bottom: 0; left: calc(50% - 8px); width: 16px; background: linear-gradient(90deg, transparent, rgba(54, 37, 19, .22), rgba(255, 255, 255, .35), rgba(54, 37, 19, .22), transparent); pointer-events: none; }
-.running-head { display: block; border-bottom: 1px solid rgba(70, 50, 29, .25); padding-bottom: 7px; font: 400 8px var(--stamp); letter-spacing: .18em; text-transform: uppercase; opacity: .55; }
+.running-head { display: block; border-bottom: 1px solid rgba(70, 50, 29, .25); padding-bottom: 7px; font: 400 clamp(8px, .85vw, 11px) var(--stamp); letter-spacing: .18em; text-transform: uppercase; opacity: .55; }
 .lesson-number { display: block; margin-top: 10%; font: italic 10px/1.2 var(--print); opacity: .55; }
-.lesson-title { display: block; margin-top: 3%; font: 700 clamp(16px, 2.5vw, 27px)/1.1 var(--print); }
-.page-copy { display: block; width: 88%; margin-top: 8%; text-align: left; font: clamp(8px, 1.25vw, 12px)/1.65 var(--print); opacity: .72; }
-.page-copy span { display: block; padding: 3px 0 2px; border-bottom: 1px solid rgba(67, 53, 35, .18); }
-.open-book.rough .page-copy { color: var(--ink-blue); font-family: var(--hand); font-size: clamp(11px, 1.5vw, 15px); opacity: .85; transform: rotate(-1deg); }
-.open-book.hindi .page-copy { font-size: clamp(9px, 1.35vw, 13px); }
+.lesson-title { display: block; margin-top: 3%; font: 700 clamp(18px, 2.7vw, 31px)/1.1 var(--print); }
+.page-copy { display: block; width: 92%; margin-top: 7%; text-align: left; font: clamp(11px, 1.55vw, 18px)/1.7 var(--print); opacity: .78; }
+.page-copy span { display: block; padding: 5px 0 4px; border-bottom: 1px solid rgba(67, 53, 35, .18); }
+.open-book.rough .page-copy { color: var(--ink-blue); font-family: var(--hand); font-size: clamp(14px, 1.9vw, 22px); opacity: .9; transform: rotate(-1deg); }
+.open-book.hindi .page-copy { font-size: clamp(12px, 1.7vw, 19px); }
 .margin-scribble { position: absolute; right: 8%; bottom: 20%; font: 400 clamp(12px, 1.7vw, 17px) var(--hand); color: var(--ink-blue); transform: rotate(-8deg); }
 .tiny-page { position: absolute; left: 50%; bottom: 4%; transform: translateX(-50%); font: 10px var(--print); opacity: .5; }
 
@@ -561,15 +563,17 @@ button:focus-visible { outline: 3px solid var(--chalk-yellow); outline-offset: 4
   /* No room for a margin note beside a passage this narrow. */
   .margin-scribble { display: none; }
   .play-chit { top: 92px; left: 14px; max-width: 60vw; }
-  .score-copy { position: relative; top: auto; right: auto; width: min(92vw, 430px); max-height: 104px; padding: 9px 10px 8px 24px; display: grid; grid-template-columns: minmax(112px, .75fr) 1.5fr; gap: 8px; transform: rotate(.3deg); }
+  /* Laid flat above the book, so its rules have to be retuned to the smaller
+     hand it is written in here. */
+  .score-copy { position: relative; top: auto; right: auto; width: min(92vw, 430px); max-height: 116px; padding: 9px 10px 8px 24px; display: grid; grid-template-columns: minmax(118px, .75fr) 1.5fr; gap: 8px; transform: rotate(.3deg); background-image: var(--grain), repeating-linear-gradient(0deg, transparent 0 20px, var(--ink-blue-soft) 21px 22px); }
   .score-copy::before { left: 15px; }
   .punch-holes { display: none; }
   .copy-heading { margin: 0; }
-  .copy-heading strong { font-size: 16px; }
-  .copy-heading span { font-size: 11px; }
+  .copy-heading strong { font-size: 18px; }
+  .copy-heading span { font-size: 13px; }
   .score-copy section { min-width: 0; }
-  .score-copy section > b { margin-top: 0; }
-  .score-copy p { min-height: 19px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12px; line-height: 19px; }
+  .score-copy section > b { margin-top: 0; font-size: 14px; }
+  .score-copy p { min-height: 22px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 14px; line-height: 22px; }
   .open-book { width: 98vw; max-height: none; }
   .page { padding: 7%; }
   .innings-label { left: 92%; }

@@ -343,11 +343,13 @@ function body(e: Engine, o: BodyOptions) {
   osc.stop(t + o.dur + 0.03);
 }
 
-/** Dips the room so a six is not fighting forty children for the same air. */
-function duck(e: Engine, ms: number) {
+/** Dips the room so a six is not fighting forty children for the same air.
+ *  `depth` is how far down it goes: near zero for a shout, most of the way up
+ *  for a voice that is only two desks away and should not part the room. */
+function duck(e: Engine, ms: number, depth = 0.18) {
   const t = e.ctx.currentTime;
   e.amb.gain.cancelScheduledValues(t);
-  e.amb.gain.setTargetAtTime(0.18, t, 0.12);
+  e.amb.gain.setTargetAtTime(depth, t, 0.12);
   e.amb.gain.setTargetAtTime(1, t + ms / 1000, 0.6);
 }
 
@@ -722,12 +724,15 @@ export function playLine(line: ClassroomLine) {
   if (takes?.length) {
     const buffer = takes[Math.floor(Math.random() * takes.length)];
     playBuffer(e, buffer, {
-      gain: 0.62,
+      gain: 0.34,
       rate: rand(0.95, 1.05),
-      highpass: 190,
-      lowpass: 2600,
+      // Distance is mostly the top end going. Rolling off at 1.6k rather than
+      // 2.6k moves the speaker from beside you to a couple of desks over.
+      highpass: 210,
+      lowpass: 1600,
     });
-    duck(e, buffer.duration * 1000 + 500);
+    // Barely duck: someone muttering across the aisle does not quieten a room.
+    duck(e, buffer.duration * 1000 + 400, 0.62);
     return;
   }
   const syllables = clamp(Math.round(line.text.length / 3.2), 3, 12);

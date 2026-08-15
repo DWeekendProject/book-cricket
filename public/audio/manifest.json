@@ -5,9 +5,13 @@
     "groan.mp3": "same crowd, on a wicket",
     "bell.mp3": "end of the period, a struck steel plate",
     "voice/mera-pen-01.mp3": "Arre, mera pen dena.",
+    "voice/games-period-01.mp3": "Last period games hai na?",
     "voice/compass-box-01.mp3": "Tera compass box de na.",
+    "voice/bell-bajne-01.mp3": "Bell bajne wali hai.",
     "voice/tiffin-01.mp3": "Chal, tiffin ab kholte hain.",
-    "voice/sunday-match-01.mp3": "Sunday ko match dekha tha?"
+    "voice/reynolds-01.mp3": "Reynolds ki refill khatam ho gayi.",
+    "voice/sunday-match-01.mp3": "Sunday ko match dekha tha?",
+    "voice/aayi-nahi-01.mp3": "Nahi nahi, aayi nahi abhi."
   },
 
   "hubbub": "hubbub.mp3",
@@ -16,10 +20,6 @@
     "homework": ["voice/homework-01.mp3"],
     "monitor": ["voice/monitor-01.mp3"],
     "corridor": ["voice/corridor-01.mp3"],
-    "madam-aa-gayi": ["voice/madam-aa-gayi-01.mp3"],
-    "aayi-nahi": ["voice/aayi-nahi-01.mp3"],
-    "bell-bajne": ["voice/bell-bajne-01.mp3"],
-    "games-period": ["voice/games-period-01.mp3"],
-    "reynolds": ["voice/reynolds-01.mp3"]
+    "madam-aa-gayi": ["voice/madam-aa-gayi-01.mp3"]
   }
 }
