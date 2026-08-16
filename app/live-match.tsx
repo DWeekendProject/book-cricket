@@ -252,28 +252,14 @@ export default function LiveMatch({ code, name, format, soundOn, classroomLine, 
     }
   };
 
-  // navigator.share exists mainly on phones, where it is strictly better than
-  // copying — it drops the link straight into WhatsApp instead of making
-  // someone switch apps and paste. It is absent on most desktop browsers,
-  // where copy is the only real option anyway, so this never shows the OS
-  // share sheet on a laptop the way the old single button did.
-  //
-  // Chrome treats localhost (and any https origin) as secure, so it defines
-  // navigator.share there even though the server never can — the same
-  // client/server split as inviteUrl below, and given the same answer:
-  // compute the real value on the client and mark the node that shows it.
-  // The onClick handler is unaffected either way (nothing about hydration
-  // freezes event handlers), and this component's own socket typically
-  // delivers its first "state" message within milliseconds of mounting,
-  // which re-renders the label to match well before anyone could click it.
-  const [canShare] = useState(() => typeof navigator !== "undefined" && typeof navigator.share === "function");
-  const shareNative = async () => {
-    try { await navigator.share({ title: "Book Cricket", text: "Play me at Book Cricket", url: inviteUrl }); }
-    catch { /* the sheet was cancelled, or the call was refused; the link is still on screen below */ }
-  };
-  const heroLabel = canShare
-    ? "Share the invite"
-    : copyState === "done" ? "Copied — go paste it in"
+  // navigator.share looked like the right call for phones — it drops the link
+  // straight into WhatsApp instead of making someone switch apps and paste —
+  // but macOS Safari and Chrome both support it too now, so "detect the API"
+  // does not reliably mean "detect a phone". The button ended up popping the
+  // exact OS share sheet on a laptop that the single-button version got
+  // replaced for in the first place. Pressing this button now only ever does
+  // one thing, on every platform: copies the link. Predictable beats clever.
+  const heroLabel = copyState === "done" ? "Copied — go paste it in"
     : copyState === "manual" ? "Tap the link below"
     : "Copy the invite link";
 
@@ -300,24 +286,22 @@ export default function LiveMatch({ code, name, format, soundOn, classroomLine, 
         <section className="invite-card">
           <span className="invite-kicker">{FORMATS[format].label} match · {FORMATS[format].detail}</span>
 
-          <button className="invite-hero" onClick={canShare ? shareNative : copy} suppressHydrationWarning>{heroLabel}</button>
+          <button className={`invite-hero ${copyState === "done" ? "is-copied" : ""}`} onClick={copy}>{heroLabel}</button>
 
-          {/* The link itself, never hidden behind the hero button — tapping the
-              field selects the whole thing, so there is a way through even
-              where the clipboard API is blocked or Share was dismissed. */}
-          <div className="invite-link">
-            <input
-              ref={linkField}
-              readOnly
-              value={inviteUrl}
-              suppressHydrationWarning
-              aria-label="Invite link"
-              onFocus={(event) => event.currentTarget.select()}
-            />
-            <button className={copyState === "done" ? "is-copied" : ""} onClick={copy}>
-              {copyState === "done" ? "Copied" : copyState === "manual" ? "Copy it" : "Copy"}
-            </button>
-          </div>
+          {/* The link itself, shown rather than hidden — proof the button
+              above actually did something, and tapping it selects the whole
+              line, so there is still a way through if the clipboard API is
+              blocked. It is not a second button: one action on this card,
+              not two doing almost the same thing. */}
+          <input
+            ref={linkField}
+            readOnly
+            className="invite-link"
+            value={inviteUrl}
+            suppressHydrationWarning
+            aria-label="Invite link"
+            onFocus={(event) => event.currentTarget.select()}
+          />
 
           <p className="invite-wait">
             {connection === "open" ? "Waiting for them to open it" : "Finding the room"}

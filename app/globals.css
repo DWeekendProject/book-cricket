@@ -497,40 +497,25 @@ button:focus-visible { outline: 3px solid var(--chalk-yellow); outline-offset: 4
 }
 .invite-hero:hover { transform: translate(-1px, -1px); box-shadow: 6px 8px 0 rgba(44, 21, 9, .3); }
 .invite-hero:active { transform: translate(3px, 4px); box-shadow: 1px 2px 0 rgba(44, 21, 9, .3); }
+.invite-hero.is-copied { background: #2f6b4c; color: var(--chalk); }
 
-/* The link, present rather than promised — a fallback that is always visible,
-   never buried behind the hero button. It used to be a "Send the link"
-   button that opened the operating system's share sheet, which on a laptop
-   is a menu of Notes and Reminders standing between you and a URL you can
-   see. */
-.invite-link { display: flex; width: 100%; box-shadow: 2px 3px 0 rgba(44, 21, 9, .18); }
-.invite-link input {
-  flex: 1; min-width: 0;
+/* The link itself: proof the hero button above actually did something, and a
+   fallback if the clipboard was blocked, but not a second button — one
+   action on this card, not two doing almost the same thing. */
+.invite-link {
+  width: 100%;
   border: 1px solid rgba(70, 50, 29, .2);
-  border-right: 0;
   padding: 11px 12px;
   color: #3f2b16;
   background: var(--paper);
   font: 400 12px var(--print);
+  text-align: center;
   text-overflow: ellipsis;
   outline: 0;
   cursor: text;
+  box-shadow: 2px 3px 0 rgba(44, 21, 9, .12);
 }
-.invite-link input:focus { background: #fffaea; }
-.invite-link button {
-  flex: none;
-  border: 1px solid rgba(70, 50, 29, .3);
-  padding: 11px 16px;
-  background: var(--paper);
-  color: #402313;
-  font: 400 12px var(--stamp);
-  letter-spacing: .08em;
-  text-transform: uppercase;
-  cursor: pointer;
-  transition: background .15s ease, color .15s ease;
-}
-.invite-link button:hover { background: var(--chalk-yellow); }
-.invite-link button.is-copied { background: #2f6b4c; border-color: #2f6b4c; color: var(--chalk); }
+.invite-link:focus { background: #fffaea; }
 
 .invite-wait { display: flex; align-items: center; gap: 7px; margin: 4px 0 0; font: italic 14px var(--print); opacity: .8; }
 .invite-keepopen { color: var(--ink-blue); font: 400 11px var(--stamp); letter-spacing: .04em; opacity: .68; }
