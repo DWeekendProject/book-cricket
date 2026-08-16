@@ -35,6 +35,7 @@ export function isRoomCode(value: string | null | undefined): value is string {
 export type RoomPlayer = {
   id: string;
   name: string;
+  /** Dealt by the room on arrival, never chosen. */
   book: BookId | null;
   runs: number;
   wickets: number;
@@ -61,7 +62,6 @@ export type RoomState = {
 
 export type ClientMessage =
   | { type: "hello"; playerId: string; name: string }
-  | { type: "pickBook"; book: BookId }
   | { type: "flip" }
   | { type: "rename"; name: string };
 

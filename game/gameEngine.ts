@@ -1,5 +1,5 @@
 import { FORMATS, type FormatId } from "./formats";
-import { SCORING_PAGE_DIGITS, scoreForDigit, type BallResult } from "./scoring";
+import { type BallResult } from "./scoring";
 
 export type InningsScore = { runs: number; wickets: number; balls: number; wicketRuns: number[][] };
 export type GameState = {
@@ -44,25 +44,4 @@ export function totalRuns(state: GameState): number {
 
 export function oversLabel(balls: number): string {
   return `${Math.floor(balls / 6)}.${balls % 6}`;
-}
-
-export function simulateTarget(formatId: FormatId, random: () => number = Math.random): number {
-  for (let attempt = 0; attempt < 8; attempt += 1) {
-    let game = createGame(formatId);
-    while (!game.complete) {
-      const index = Math.min(SCORING_PAGE_DIGITS.length - 1, Math.floor(random() * SCORING_PAGE_DIGITS.length));
-      game = playBall(game, scoreForDigit(SCORING_PAGE_DIGITS[index]));
-    }
-    const target = totalRuns(game);
-    if (target >= 6) return target;
-  }
-  return 6;
-}
-
-export function verdictForScores(runs: number, target: number): string {
-  if (runs > target && (runs >= target * 2 || runs - target >= 20)) return "YOU DECIMATED THEM";
-  if (runs > target) return "YOU WON";
-  if (runs === target) return "DEAD EVEN";
-  if (target - runs <= 6) return "SO CLOSE";
-  return "YOU GOT SCHOOLED";
 }

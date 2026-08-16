@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { BOOKS, getBook, type Book, type BookId } from "../data/books";
+import { getBook, type Book } from "../data/books";
 import { FORMATS } from "../game/formats";
 import type { FormatId } from "../game/formats";
 import { oversLabel } from "../game/gameEngine";
@@ -10,8 +10,10 @@ import type { BallResult } from "../game/scoring";
 import { useRoom } from "../utils/useRoom";
 import { flipMotionForGesture, type FlipMotion } from "../utils/flipFeel";
 import { giveBallHaptic } from "../utils/sensory";
-import { playBell, playDistantBall, playFlick, playFour, playRuns, playSix, playTick, playVerdict, playWicket } from "../utils/audio";
+import { playBell, playDistantBall, playFlick, playFour, playRuns, playSix, playVerdict, playWicket } from "../utils/audio";
 import { track } from "../utils/analytics";
+
+const MATCH_FORMAT: FormatId = "quick";
 
 const resultCopy = (result: BallResult) => result === "wicket" ? "OUT!" : result === 6 ? "SIX!" : result === 4 ? "FOUR!" : `${result} RUN${result === 1 ? "" : "S"}`;
 
@@ -51,6 +53,40 @@ function OpponentStrip({ player, format }: { player: RoomPlayer | null; format: 
 
 /** In solo play the name field is your nemesis. Here it is you, so it has to
  *  be asked for separately and remembered between matches. */
+/** The book the room dealt you. Nobody chose it, so it is news rather than a
+ *  control — and it gives the person waiting something to look at. */
+function DealtBook({ book }: { book: Book | undefined }) {
+  if (!book) return null;
+  return (
+    <div className="dealt">
+      <span className="dealt-label">You have been given</span>
+      <span className={`book-cover ${book.className}`} aria-label={`Your book: ${book.title}`}>
+        <span className="book-spine" aria-hidden="true" />
+        <span className="book-pages">{book.pages} pp</span>
+        <span className="book-doodle">{book.doodle}</span>
+        <span className="book-plate">
+          <span className="book-title">{book.title}</span>
+          <span className="book-mark" aria-hidden="true">✦</span>
+          <span className="book-subtitle">{book.subtitle}</span>
+        </span>
+        <span className="name-label" aria-hidden="true">
+          <span className="label-row"><b>Name</b><Scrawl /></span>
+          <span className="label-row"><b>Class</b><i>{book.scribble}</i><b>Roll</b><i>{book.roll}</i></span>
+        </span>
+      </span>
+    </div>
+  );
+}
+
+/** A kid's name on a label, without picking a name for them. */
+function Scrawl() {
+  return (
+    <svg className="scrawl" viewBox="0 0 82 14" aria-hidden="true">
+      <path d="M2 10c3-7 5-8 6-3s2 6 4 1 3-6 4-1 2 7 4 2 2-8 5-4 1 6 4 5 4-6 7-4 2 5 5 4 3-5 6-3 3 4 6 3 5-4 7-2 4 2 5 1" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 function NameTag({ name, onName }: { name: string; onName: (name: string) => void }) {
   return (
     <label className="name-tag">
@@ -126,10 +162,16 @@ function LiveBook({ book, player, flipping, motion, onFlip }: { book: Book; play
   );
 }
 
-export default function LiveMatch({ code, name, format, initialBook = null, soundOn, onName, onLeave }: { code: string; name: string; format: FormatId; initialBook?: BookId | null; soundOn: boolean; onName: (name: string) => void; onLeave: () => void }) {
-  const room = useRoom(code, name, format);
+export default function LiveMatch({ code, name, soundOn, classroomLine, onName, onToggleSound, onLeave }: { code: string; name: string; soundOn: boolean; classroomLine: string; onName: (name: string) => void; onToggleSound: () => void; onLeave: () => void }) {
+  const room = useRoom(code, name, MATCH_FORMAT);
   const [flipping, setFlipping] = useState(false);
   const [motion, setMotion] = useState(() => flipMotionForGesture("tap"));
+  const soundToggle = (
+    <button className="sound-toggle corner-toggle" type="button" aria-pressed={soundOn} aria-label={soundOn ? "Turn the classroom off" : "Turn the classroom on"} onClick={onToggleSound}>
+      <span className="bell-mark" aria-hidden="true">{soundOn ? "🔔" : "🔕"}</span>
+      <span className="toggle-label">{soundOn ? "classroom on" : "classroom off"}</span>
+    </button>
+  );
   const [copyState, setCopyState] = useState<"idle" | "done" | "manual">("idle");
   // Built once on the client; the server has no origin to build it from.
   const [inviteUrl] = useState(() => (typeof window === "undefined" ? "" : `${window.location.origin}/?room=${code}`));
@@ -141,19 +183,9 @@ export default function LiveMatch({ code, name, format, initialBook = null, soun
 
   const rename = (next: string) => { onName(next); room.rename(next); };
 
-  // The room's format is whatever its creator chose. The local pick is only a
-  // proposal, and using it to render would show the joiner the wrong number of
-  // wickets whenever the two disagree.
-  const live = state?.format ?? format;
-
-  // Hosts arrive having already chosen; only the person following a link has
-  // to pick once they are in the room.
-  const claimed = useRef(false);
-  useEffect(() => {
-    if (claimed.current || !initialBook || !me || me.book) return;
-    claimed.current = true;
-    room.pickBook(initialBook);
-  }, [initialBook, me, room]);
+  // One format for everybody now, but the room still reports its own, so a
+  // room opened by an older client stays rendered correctly.
+  const live = state?.format ?? MATCH_FORMAT;
 
   // Sound for both desks: yours in full, theirs small and dry.
   useEffect(() => {
@@ -235,13 +267,14 @@ export default function LiveMatch({ code, name, format, initialBook = null, soun
   if (!state || state.status === "waiting") {
     return (
       <main className="live-shell live-waiting">
-        <button className="live-leave" onClick={onLeave}>← books</button>
-        <span className="waiting-chalk">Room code</span>
-        <strong className="room-code">{code}</strong>
+        <button className="live-leave" onClick={onLeave}>← back</button>
+        {soundToggle}
+        <span className="waiting-chalk">Send this to them</span>
         <p className="waiting-line">
-          {connection === "open" ? "Waiting for someone to sit down…" : "Finding the room…"}
+          {connection === "open" ? "Waiting for them to open it…" : "Finding the room…"}
           <span className="waiting-dots" aria-hidden="true"><i /><i /><i /></span>
         </p>
+        <DealtBook book={getBook(me?.book ?? "")} />
         <NameTag name={name} onName={rename} />
 
         {/* The link, present rather than promised. Tapping the field selects
@@ -261,36 +294,12 @@ export default function LiveMatch({ code, name, format, initialBook = null, soun
           </button>
         </div>
 
-        <small className="waiting-hint">{FORMATS[format].label} · {FORMATS[format].detail} · or they can type the code in</small>
+        <small className="waiting-hint">The match starts the moment they arrive</small>
       </main>
     );
   }
 
   const myBook = getBook(me?.book ?? "");
-
-  // Both here, but you have not picked a book yet.
-  if (me && !myBook) {
-    return (
-      <main className="live-shell live-picking">
-        <button className="live-leave" onClick={onLeave}>← books</button>
-        <OpponentStrip player={opponent} format={live} />
-        <NameTag name={name} onName={rename} />
-        <div className="section-heading"><b>!</b><h2>Choose your weapon</h2><span className="pencil-note">{opponent?.name ?? "They"} is waiting</span></div>
-        <div className="book-shelf">
-          {BOOKS.map((book) => (
-            <button key={book.id} className={`book-cover ${book.className}`} onClick={() => { if (soundOn) playTick(); room.pickBook(book.id); }} aria-label={`Play with ${book.title}`}>
-              <span className="book-spine" aria-hidden="true" />
-              <span className="book-plate">
-                <span className="book-title">{book.title}</span>
-                <span className="book-mark" aria-hidden="true">✦</span>
-                <span className="book-subtitle">{book.subtitle}</span>
-              </span>
-            </button>
-          ))}
-        </div>
-      </main>
-    );
-  }
 
   if (state.status === "complete" && me && opponent) {
     const won = state.winner === room.playerId;
@@ -316,9 +325,11 @@ export default function LiveMatch({ code, name, format, initialBook = null, soun
 
   return (
     <main className="live-shell live-playing">
+      {classroomLine && <span className="chit play-chit" role="status">{classroomLine}</span>}
       <div className="play-topline">
-        <button onClick={onLeave} aria-label="Leave this match">← books</button>
+        <button onClick={onLeave} aria-label="Leave this match">← back</button>
         <span>{FORMATS[live].label} · {code}</span>
+        {soundToggle}
         <span className={`live-dot ${connection === "open" ? "on" : "off"}`} title={connection === "open" ? "connected" : "reconnecting"} />
       </div>
       <OpponentStrip player={opponent} format={live} />

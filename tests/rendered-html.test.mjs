@@ -8,31 +8,31 @@ async function render(path = "/") {
   return worker.fetch(new Request(`http://localhost${path}`, { headers: { accept: "text/html" } }), { ASSETS: { fetch: async () => new Response("Not found", { status: 404 }) } }, { waitUntil() {}, passThroughOnException() {} });
 }
 
-test("server-renders the Book Cricket selection screen", async () => {
+test("server-renders the landing page with the rules and one way in", async () => {
   const response = await render();
   assert.equal(response.status, 200);
   const html = await response.text();
   assert.match(html, /<title>Book Cricket/);
   assert.match(html, /Flip a page\. Make some runs\./);
-  assert.match(html, /Choose your weapon/);
-  assert.match(html, /Social Studies/);
-  assert.match(html, /ROUGH/);
-  assert.match(html, /Notebook/);
+  assert.match(html, /How it goes/);
+  assert.match(html, /Invite a friend/);
   assert.doesNotMatch(html, /codex-preview|react-loading-skeleton/);
 });
 
-test("challenge query survives server rendering", async () => {
-  const response = await render("/?challenge=68&format=t5&book=social-studies&code=ABCD2345&expires=4102444800");
-  assert.equal(response.status, 200);
-  const html = await response.text();
-  assert.match(html, /68(?:<!-- -->)? to beat/);
-  assert.match(html, /Social Studies/);
-  assert.match(html, /T5/);
-  assert.match(html, /ABCD2345/);
+test("the landing page offers no choices beyond the invite", async () => {
+  const html = await render().then((response) => response.text());
+  for (const gone of [/Choose your weapon/, /class nemesis/i, /Pick the match/, /Who are you playing/]) {
+    assert.doesNotMatch(html, gone, `${gone} should no longer be rendered`);
+  }
 });
 
-test("expired challenge links fail closed with a useful recovery", async () => {
-  const response = await render("/?challenge=68&format=t5&book=social-studies&code=ABCD2345&expires=1700000000");
-  assert.equal(response.status, 200);
-  assert.match(await response.text(), /challenge has expired/i);
+test("a room link server-renders straight into the match", async () => {
+  const html = await render("/?room=ABCDEF").then((response) => response.text());
+  assert.match(html, /Send this to them|Waiting for them/);
+  assert.doesNotMatch(html, /How it goes/);
+});
+
+test("a malformed room code falls back to the landing page rather than a broken room", async () => {
+  const html = await render("/?room=zzz").then((response) => response.text());
+  assert.match(html, /How it goes/);
 });

@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { BookId } from "../data/books";
 import type { FormatId } from "../game/formats";
 import type { ClientMessage, RoomPlayer, RoomState, ServerMessage } from "../game/room";
 
@@ -107,7 +106,6 @@ export function useRoom(code: string | null, name: string, format: FormatId) {
 
   return {
     state, connection, lastBall, me, opponent, playerId,
-    pickBook: useCallback((book: BookId) => send({ type: "pickBook", book }), [send]),
     flip: useCallback(() => send({ type: "flip" }), [send]),
     rename: useCallback((next: string) => send({ type: "rename", name: next }), [send]),
   };

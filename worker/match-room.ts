@@ -10,7 +10,7 @@
  * players are staring at the screen between balls costs nothing to keep open.
  */
 
-import { BOOKS, getBook } from "../data/books";
+import { BOOKS } from "../data/books";
 import { createGame, playBall, type GameState } from "../game/gameEngine";
 import { FORMATS, isFormatId, type FormatId } from "../game/formats";
 import { flipPage } from "../game/scoring";
@@ -101,7 +101,6 @@ export class MatchRoom {
 
     switch (message.type) {
       case "hello": return this.onHello(ws, room, message);
-      case "pickBook": return this.onPickBook(ws, room, message);
       case "flip": return this.onFlip(ws, room);
       case "rename": return this.onRename(ws, room, message);
     }
@@ -122,10 +121,16 @@ export class MatchRoom {
         ws.send(JSON.stringify({ type: "full" } satisfies ServerMessage));
         return;
       }
+      // Dealt, not chosen. Every book scores identically — the page count
+      // changes nothing about the odds — so picking one was a decision with no
+      // consequence, which is the worst kind to put in front of somebody.
+      const taken = new Set(room.players.map((player) => player.book));
+      const available = BOOKS.filter((book) => !taken.has(book.id));
+      const dealt = available[Math.floor(Math.random() * available.length)] ?? BOOKS[0];
       room.players.push({
         id: playerId,
         name: cleanName(message.name, `Player ${room.players.length + 1}`),
-        book: null, runs: 0, wickets: 0, balls: 0, lastFlip: null, done: false, connected: true,
+        book: dealt.id, runs: 0, wickets: 0, balls: 0, lastFlip: null, done: false, connected: true,
         game: createGame(room.format),
       });
     }
@@ -147,16 +152,6 @@ export class MatchRoom {
     const player = this.who(ws, room);
     if (!player) return;
     player.name = cleanName(message.name, player.name);
-    await this.save();
-    this.broadcast(room);
-  }
-
-  private async onPickBook(ws: WebSocket, room: StoredRoom, message: Extract<ClientMessage, { type: "pickBook" }>) {
-    const player = this.who(ws, room);
-    if (!player || player.balls > 0) return;
-    const book = getBook(message.book);
-    if (!book) return;
-    player.book = book.id;
     await this.save();
     this.broadcast(room);
   }
