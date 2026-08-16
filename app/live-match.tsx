@@ -12,6 +12,7 @@ import { flipMotionForGesture, type FlipMotion } from "../utils/flipFeel";
 import { giveBallHaptic } from "../utils/sensory";
 import { playBell, playDistantBall, playFlick, playFour, playRuns, playSix, playVerdict, playWicket } from "../utils/audio";
 import { track } from "../utils/analytics";
+import SoundToggle from "./sound-toggle";
 
 const resultCopy = (result: BallResult) => result === "wicket" ? "OUT!" : result === 6 ? "SIX!" : result === 4 ? "FOUR!" : `${result} RUN${result === 1 ? "" : "S"}`;
 
@@ -164,12 +165,7 @@ export default function LiveMatch({ code, name, format, soundOn, classroomLine, 
   const room = useRoom(code, name, format);
   const [flipping, setFlipping] = useState(false);
   const [motion, setMotion] = useState(() => flipMotionForGesture("tap"));
-  const soundToggle = (
-    <button className="sound-toggle corner-toggle" type="button" aria-pressed={soundOn} aria-label={soundOn ? "Turn the classroom off" : "Turn the classroom on"} onClick={onToggleSound}>
-      <span className="bell-mark" aria-hidden="true">{soundOn ? "🔔" : "🔕"}</span>
-      <span className="toggle-label">{soundOn ? "classroom on" : "classroom off"}</span>
-    </button>
-  );
+  const soundToggle = <SoundToggle on={soundOn} onToggle={onToggleSound} className="corner-toggle" />;
   const [copyState, setCopyState] = useState<"idle" | "done" | "manual">("idle");
   // Built once on the client; the server has no origin to build it from.
   const [inviteUrl] = useState(() => (typeof window === "undefined" ? "" : `${window.location.origin}/?room=${code}`));

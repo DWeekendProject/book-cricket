@@ -7,6 +7,7 @@ import { track } from "../utils/analytics";
 import { CLASSROOM_MURMURS, TEACHER_ALARM, TEACHER_ALL_CLEAR, type ClassroomLine } from "../utils/sensory";
 import { playLine, playTick, setMuted, startAudio, startRoom, stopRoom } from "../utils/audio";
 import LiveMatch from "./live-match";
+import SoundToggle from "./sound-toggle";
 
 /** Four lines, because anybody who played this at school already knows them and
  *  anybody who did not can learn them in the time it takes to send a link. */
@@ -16,15 +17,6 @@ const RULES = [
   "A page ending in 0 is out. Three outs and your innings is done.",
   "Most runs when both innings close wins.",
 ] as const;
-
-function SoundToggle({ on, onToggle }: { on: boolean; onToggle: () => void }) {
-  return (
-    <button className="sound-toggle corner-toggle" type="button" aria-pressed={on} aria-label={on ? "Turn the classroom off" : "Turn the classroom on"} onClick={onToggle}>
-      <span className="bell-mark" aria-hidden="true">{on ? "🔔" : "🔕"}</span>
-      <span className="toggle-label">{on ? "classroom on" : "classroom off"}</span>
-    </button>
-  );
-}
 
 /** The one decision on this page that actually changes the game: how long it
  *  runs. Each button both picks the length and sends the invite — a length
@@ -49,7 +41,7 @@ function InviteFormats({ onInvite }: { onInvite: (format: FormatId) => void }) {
 function Landing({ soundOn, classroomLine, onToggleSound, onInvite }: { soundOn: boolean; classroomLine: string; onToggleSound: () => void; onInvite: (format: FormatId) => void }) {
   return (
     <main className="landing-shell">
-      <SoundToggle on={soundOn} onToggle={onToggleSound} />
+      <SoundToggle on={soundOn} onToggle={onToggleSound} className="corner-toggle" />
       {classroomLine && <span className="chit setup-chit" role="status">{classroomLine}</span>}
 
       <header className="blackboard">

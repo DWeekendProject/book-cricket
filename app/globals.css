@@ -112,6 +112,28 @@ button:focus-visible { outline: 3px solid var(--chalk-yellow); outline-offset: 4
 .sound-toggle:hover { border-color: rgba(249, 238, 211, .8); }
 .corner-toggle { position: absolute; z-index: 22; top: max(16px, env(safe-area-inset-top)); right: clamp(14px, 3vw, 30px); }
 
+/* Off is the state that needs to be found, not confirmed, so it is the one
+   that gets to be a little louder: bigger, gold-tinted, breathing gently. The
+   glow is a standing invitation, never a jump-scare — nothing about turning
+   the sound on should surprise anyone the way sudden classroom noise would.
+   The moment it is on, all of this stops; a control that keeps glowing after
+   you have already answered it is just nagging. */
+.sound-toggle.is-inviting {
+  padding: 8px 16px 8px 11px;
+  font-size: 11px;
+  letter-spacing: .1em;
+  color: var(--chalk-yellow);
+  border-color: rgba(241, 192, 75, .55);
+  background: rgba(90, 55, 20, .3);
+  animation: invite-breathe 2.6s ease-in-out infinite;
+}
+.sound-toggle.is-inviting .bell-mark { font-size: 15px; }
+.sound-toggle.is-inviting:hover { animation-play-state: paused; border-color: rgba(241, 192, 75, .9); }
+@keyframes invite-breathe {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(241, 192, 75, .32); }
+  50% { box-shadow: 0 0 0 7px rgba(241, 192, 75, 0); }
+}
+
 /* --------------------------------------------------------------------------
    The passed chit
    Anything the room says to you arrives on a torn-off scrap, because that is
