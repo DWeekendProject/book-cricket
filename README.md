@@ -13,6 +13,18 @@ the landing page both picks a length and sends the invite in the same click.
 The book itself is dealt, not chosen: page count has no effect on the odds, so
 picking one would be a decision with no consequence.
 
+## Status and product rationale
+
+The two-player room, server-decided page flips, match formats, hidden-result
+reveal, classroom soundscape, and temporary room expiry are implemented on
+`main`. The project is intentionally small: a nostalgia-first side project
+inspired by playful web experiments such as Saloon and Pen Fight, built to see
+how much of a school ritual can survive translation to a browser.
+
+There are no accounts or permanent player records. Local tests and lint verify
+the implementation; this README does not claim that a public production
+deployment is currently active.
+
 ## Run locally
 
 Requires Node.js 22.13 or newer.
