@@ -52,7 +52,7 @@ test("wickets, balls, overs and completed games are exact", () => {
   assert.equal(game.innings[0].balls, 3);
 });
 
-for (const [format, balls] of [["quick", 12], ["t5", 30], ["t10", 60]]) {
+for (const [format, balls] of [["quick", 12], ["medium", 30], ["long", 60]]) {
   test(`${format} ends at its exact ball limit`, () => {
     let game = rules.createGame(format);
     for (let i = 0; i < balls; i++) game = rules.playBall(game, 1);
@@ -62,19 +62,8 @@ for (const [format, balls] of [["quick", 12], ["t5", 30], ["t10", 60]]) {
   });
 }
 
-test("test format transitions innings and aggregates the score", () => {
-  let game = rules.createGame("test");
-  for (let i = 0; i < 5; i++) game = rules.playBall(game, "wicket");
-  assert.equal(game.complete, false);
-  assert.equal(game.inningsIndex, 1);
-  for (let i = 0; i < 4; i++) game = rules.playBall(game, 6);
-  for (let i = 0; i < 5; i++) game = rules.playBall(game, "wicket");
-  assert.equal(game.complete, true);
-  assert.equal(rules.totalRuns(game), 24);
-});
-
 test("createGame provides a clean replay reset", () => {
-  let game = rules.playBall(rules.createGame("t5"), 6);
+  let game = rules.playBall(rules.createGame("medium"), 6);
   game = rules.createGame(game.formatId);
   assert.deepEqual(game.innings, [{ runs: 0, wickets: 0, balls: 0, wicketRuns: [[]] }]);
 });

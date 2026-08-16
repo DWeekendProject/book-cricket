@@ -1,5 +1,6 @@
 import BookCricket from "./book-cricket";
 import { isRoomCode } from "../game/room";
+import { isFormatId } from "../game/formats";
 
 export default async function Home({
   searchParams,
@@ -8,5 +9,11 @@ export default async function Home({
 }) {
   const values = await searchParams;
   const room = typeof values.room === "string" ? values.room : null;
-  return <BookCricket initialRoom={isRoomCode(room) ? room : null} />;
+  const format = typeof values.format === "string" ? values.format : null;
+  return (
+    <BookCricket
+      initialRoom={isRoomCode(room) ? room : null}
+      initialFormat={isFormatId(format) ? format : null}
+    />
+  );
 }

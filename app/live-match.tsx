@@ -13,8 +13,6 @@ import { giveBallHaptic } from "../utils/sensory";
 import { playBell, playDistantBall, playFlick, playFour, playRuns, playSix, playVerdict, playWicket } from "../utils/audio";
 import { track } from "../utils/analytics";
 
-const MATCH_FORMAT: FormatId = "quick";
-
 const resultCopy = (result: BallResult) => result === "wicket" ? "OUT!" : result === 6 ? "SIX!" : result === 4 ? "FOUR!" : `${result} RUN${result === 1 ? "" : "S"}`;
 
 /** The opponent, as a strip. On a phone this is all you see of them, so it has
@@ -162,8 +160,8 @@ function LiveBook({ book, player, flipping, motion, onFlip }: { book: Book; play
   );
 }
 
-export default function LiveMatch({ code, name, soundOn, classroomLine, onName, onToggleSound, onLeave }: { code: string; name: string; soundOn: boolean; classroomLine: string; onName: (name: string) => void; onToggleSound: () => void; onLeave: () => void }) {
-  const room = useRoom(code, name, MATCH_FORMAT);
+export default function LiveMatch({ code, name, format, soundOn, classroomLine, onName, onToggleSound, onLeave }: { code: string; name: string; format: FormatId; soundOn: boolean; classroomLine: string; onName: (name: string) => void; onToggleSound: () => void; onLeave: () => void }) {
+  const room = useRoom(code, name, format);
   const [flipping, setFlipping] = useState(false);
   const [motion, setMotion] = useState(() => flipMotionForGesture("tap"));
   const soundToggle = (
@@ -183,9 +181,10 @@ export default function LiveMatch({ code, name, soundOn, classroomLine, onName, 
 
   const rename = (next: string) => { onName(next); room.rename(next); };
 
-  // One format for everybody now, but the room still reports its own, so a
-  // room opened by an older client stays rendered correctly.
-  const live = state?.format ?? MATCH_FORMAT;
+  // The room's own report of its format is authoritative — it lands within a
+  // beat of connecting. The prop is only the guess used to draw the very
+  // first frame, and to create the room in the first place.
+  const live = state?.format ?? format;
 
   // Sound for both desks: yours in full, theirs small and dry.
   useEffect(() => {
@@ -253,6 +252,31 @@ export default function LiveMatch({ code, name, soundOn, classroomLine, onName, 
     }
   };
 
+  // navigator.share exists mainly on phones, where it is strictly better than
+  // copying — it drops the link straight into WhatsApp instead of making
+  // someone switch apps and paste. It is absent on most desktop browsers,
+  // where copy is the only real option anyway, so this never shows the OS
+  // share sheet on a laptop the way the old single button did.
+  //
+  // Chrome treats localhost (and any https origin) as secure, so it defines
+  // navigator.share there even though the server never can — the same
+  // client/server split as inviteUrl below, and given the same answer:
+  // compute the real value on the client and mark the node that shows it.
+  // The onClick handler is unaffected either way (nothing about hydration
+  // freezes event handlers), and this component's own socket typically
+  // delivers its first "state" message within milliseconds of mounting,
+  // which re-renders the label to match well before anyone could click it.
+  const [canShare] = useState(() => typeof navigator !== "undefined" && typeof navigator.share === "function");
+  const shareNative = async () => {
+    try { await navigator.share({ title: "Book Cricket", text: "Play me at Book Cricket", url: inviteUrl }); }
+    catch { /* the sheet was cancelled, or the call was refused; the link is still on screen below */ }
+  };
+  const heroLabel = canShare
+    ? "Share the invite"
+    : copyState === "done" ? "Copied — go paste it in"
+    : copyState === "manual" ? "Tap the link below"
+    : "Copy the invite link";
+
   if (connection === "full") {
     return (
       <main className="live-shell live-notice">
@@ -263,38 +287,49 @@ export default function LiveMatch({ code, name, soundOn, classroomLine, onName, 
     );
   }
 
-  // Waiting for the second player.
+  // Waiting for the second player. Everything that matters lives in one card
+  // — a single obvious action at the top, the raw link always visible under
+  // it as a fallback, and an explicit answer to "wait or leave": wait, here,
+  // this tab, it will start itself.
   if (!state || state.status === "waiting") {
     return (
       <main className="live-shell live-waiting">
         <button className="live-leave" onClick={onLeave}>← back</button>
         {soundToggle}
-        <span className="waiting-chalk">Send this to them</span>
-        <p className="waiting-line">
-          {connection === "open" ? "Waiting for them to open it…" : "Finding the room…"}
-          <span className="waiting-dots" aria-hidden="true"><i /><i /><i /></span>
-        </p>
-        <DealtBook book={getBook(me?.book ?? "")} />
-        <NameTag name={name} onName={rename} />
 
-        {/* The link, present rather than promised. Tapping the field selects
-            the whole thing, so there is a way through even where the clipboard
-            API is blocked. */}
-        <div className="invite-link">
-          <input
-            ref={linkField}
-            readOnly
-            value={inviteUrl}
-            suppressHydrationWarning
-            aria-label="Invite link"
-            onFocus={(event) => event.currentTarget.select()}
-          />
-          <button className={copyState === "done" ? "is-copied" : ""} onClick={copy}>
-            {copyState === "done" ? "Copied" : copyState === "manual" ? "Copy it" : "Copy"}
-          </button>
+        <section className="invite-card">
+          <span className="invite-kicker">{FORMATS[format].label} match · {FORMATS[format].detail}</span>
+
+          <button className="invite-hero" onClick={canShare ? shareNative : copy} suppressHydrationWarning>{heroLabel}</button>
+
+          {/* The link itself, never hidden behind the hero button — tapping the
+              field selects the whole thing, so there is a way through even
+              where the clipboard API is blocked or Share was dismissed. */}
+          <div className="invite-link">
+            <input
+              ref={linkField}
+              readOnly
+              value={inviteUrl}
+              suppressHydrationWarning
+              aria-label="Invite link"
+              onFocus={(event) => event.currentTarget.select()}
+            />
+            <button className={copyState === "done" ? "is-copied" : ""} onClick={copy}>
+              {copyState === "done" ? "Copied" : copyState === "manual" ? "Copy it" : "Copy"}
+            </button>
+          </div>
+
+          <p className="invite-wait">
+            {connection === "open" ? "Waiting for them to open it" : "Finding the room"}
+            <span className="waiting-dots" aria-hidden="true"><i /><i /><i /></span>
+          </p>
+          <small className="invite-keepopen">Keep this tab open — the match starts itself the moment they arrive.</small>
+        </section>
+
+        <div className="invite-meta">
+          <DealtBook book={getBook(me?.book ?? "")} />
+          <NameTag name={name} onName={rename} />
         </div>
-
-        <small className="waiting-hint">The match starts the moment they arrive</small>
       </main>
     );
   }

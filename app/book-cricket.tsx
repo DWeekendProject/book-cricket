@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createRoomCode, isRoomCode } from "../game/room";
+import { FORMATS, type FormatId } from "../game/formats";
 import { track } from "../utils/analytics";
 import { CLASSROOM_MURMURS, TEACHER_ALARM, TEACHER_ALL_CLEAR, type ClassroomLine } from "../utils/sensory";
 import { playLine, playTick, setMuted, startAudio, startRoom, stopRoom } from "../utils/audio";
@@ -13,7 +14,7 @@ const RULES = [
   "You each get a textbook off the shelf.",
   "Flip to any page. The number on the left page is your score.",
   "A page ending in 0 is out. Three outs and your innings is done.",
-  "Two overs each. Most runs wins.",
+  "Most runs when both innings close wins.",
 ] as const;
 
 function SoundToggle({ on, onToggle }: { on: boolean; onToggle: () => void }) {
@@ -25,7 +26,27 @@ function SoundToggle({ on, onToggle }: { on: boolean; onToggle: () => void }) {
   );
 }
 
-function Landing({ soundOn, classroomLine, onToggleSound, onInvite }: { soundOn: boolean; classroomLine: string; onToggleSound: () => void; onInvite: () => void }) {
+/** The one decision on this page that actually changes the game: how long it
+ *  runs. Each button both picks the length and sends the invite — a length
+ *  chosen but not shared would just be a second screen nobody asked for. */
+function InviteFormats({ onInvite }: { onInvite: (format: FormatId) => void }) {
+  return (
+    <section className="invite-formats" aria-label="Invite a friend">
+      <span className="invite-formats-kicker">Invite a friend — pick the length</span>
+      <div className="format-invite-row">
+        {Object.values(FORMATS).map((format) => (
+          <button key={format.id} className="format-invite" onClick={() => onInvite(format.id)}>
+            <strong>{format.label}</strong>
+            <span>{format.detail}</span>
+          </button>
+        ))}
+      </div>
+      <p className="landing-hint">You get a link. They open it. That is the whole thing.</p>
+    </section>
+  );
+}
+
+function Landing({ soundOn, classroomLine, onToggleSound, onInvite }: { soundOn: boolean; classroomLine: string; onToggleSound: () => void; onInvite: (format: FormatId) => void }) {
   return (
     <main className="landing-shell">
       <SoundToggle on={soundOn} onToggle={onToggleSound} />
@@ -49,16 +70,16 @@ function Landing({ soundOn, classroomLine, onToggleSound, onInvite }: { soundOn:
         <ol>{RULES.map((rule) => <li key={rule}>{rule}</li>)}</ol>
       </section>
 
-      <button className="primary-action invite-cta" onClick={onInvite}>Invite a friend</button>
-      <p className="landing-hint">You get a link. They open it. That is the whole thing.</p>
+      <InviteFormats onInvite={onInvite} />
 
       <footer className="desk-footer"><span>Made for the backbenchers</span><span className="desk-doodle">4, 6, OUT?</span></footer>
     </main>
   );
 }
 
-export default function BookCricket({ initialRoom = null }: { initialRoom?: string | null }) {
+export default function BookCricket({ initialRoom = null, initialFormat = null }: { initialRoom?: string | null; initialFormat?: FormatId | null }) {
   const [roomCode, setRoomCode] = useState<string | null>(initialRoom);
+  const [format, setFormat] = useState<FormatId>(initialFormat ?? "quick");
   const [soundOn, setSoundOn] = useState(false);
   const [classroomLine, setClassroomLine] = useState("");
   const [playerName, setPlayerName] = useState(() => {
@@ -107,12 +128,13 @@ export default function BookCricket({ initialRoom = null }: { initialRoom?: stri
     try { window.localStorage.setItem("book-cricket:name", next); } catch { /* storage off */ }
   };
 
-  const invite = () => {
+  const invite = (chosenFormat: FormatId) => {
     const code = createRoomCode();
     if (soundOn) playTick(1.2);
-    window.history.replaceState(null, "", `?room=${code}`);
+    window.history.replaceState(null, "", `?room=${code}&format=${chosenFormat}`);
+    setFormat(chosenFormat);
     setRoomCode(code);
-    track("game_started", { format: "quick" });
+    track("game_started", { format: chosenFormat });
   };
 
   const toggleSound = () => {
@@ -133,6 +155,7 @@ export default function BookCricket({ initialRoom = null }: { initialRoom?: stri
       <LiveMatch
         code={roomCode}
         name={playerName}
+        format={format}
         soundOn={soundOn}
         classroomLine={classroomLine}
         onName={nameMe}
