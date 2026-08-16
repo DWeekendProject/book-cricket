@@ -1,8 +1,17 @@
 # Book Cricket
 
-A lightweight recreation of the Indian school game: choose a textbook, flip to a random spread, and score from the final digit of its even-numbered left page.
+A lightweight recreation of the Indian school game, played live between two
+people. Invite a friend with a link, you are each dealt a textbook, and you
+flip to a random spread and score from the final digit of its even-numbered
+left page. Nobody is told who won until both innings are closed.
 
 Valid left-page endings are selected uniformly from `0`, `2`, `4`, `6`, and `8`. They score OUT, 2, 4, 6, and 2 respectively; the facing odd page never affects the ball.
+
+There is one setting worth choosing: **length**. Quick (2 overs · 3 wickets),
+Medium (5 overs · 6 wickets), or Long (10 overs · 10 wickets) — each button on
+the landing page both picks a length and sends the invite in the same click.
+The book itself is dealt, not chosen: page count has no effect on the odds, so
+picking one would be a decision with no consequence.
 
 ## Run locally
 
@@ -31,26 +40,54 @@ npx wrangler login   # once
 npm run deploy
 ```
 
-The tests cover scoring, fair page generation, every match format, Test innings, replay reset, and challenge URL handling.
+The tests cover scoring, fair page generation, every match format, room-code
+validity, who wins a room (nobody, until both innings are closed), and the
+rendered landing/waiting/room-link HTML.
 
 ## Structure
 
-- `app/book-cricket.tsx` — setup, book interaction, scoreboard, game over, and sharing
-- `game/` — configurable formats, scoring, and innings engine
-- `data/books.ts` — fictional book catalogue
+- `app/book-cricket.tsx` — the landing page: rules, the three length/invite buttons, sound
+- `app/live-match.tsx` — one player's view of a room: waiting card, the book, the opponent strip, the result
+- `app/sound-toggle.tsx` — the one shared sound control, used on every screen so it can't drift out of sync with itself
+- `game/formats.ts`, `game/scoring.ts`, `game/gameEngine.ts` — match lengths, page-to-runs rules, and the innings engine
+- `game/room.ts` — the message protocol and types shared by the browser and the Durable Object
+- `worker/match-room.ts` — the Durable Object: one per room code, owns the dice, decides when an innings closes
+- `worker/index.ts`, `worker/cloudflare.d.ts` — the Worker entry point and the slice of platform types it needs
+- `utils/useRoom.ts` — the client side of the room: connects, reconnects, tracks your identity per room
+- `data/books.ts` — the book catalogue a room deals from
 - `utils/audio.ts` — the whole soundtrack, synthesised at runtime
-- `utils/challenge.ts` — challenge URL creation and validation
 - `utils/analytics.ts` — development-only event logger ready for later instrumentation
 - `public/fonts/` — three self-hosted OFL faces (Anton, Patrick Hand, Tiro Devanagari Hindi), 90 KB total
 - `tests/` — unit and rendered-output checks
 
-The game has no accounts, database, analytics service, or runtime data calls.
+## Live matches
+
+A room is a single Cloudflare Durable Object, addressed by its six-character
+code (`worker/index.ts` routes `/api/room?code=...` to
+`env.MATCH_ROOMS.idFromName(code)`). It holds both players' innings and is the
+only place a page flip is ever decided — a browser can ask to flip, but cannot
+say what the page said. Sockets are accepted through the Workers hibernation
+API, so a room where both players are just staring at the screen between balls
+costs nothing to keep open. A room nobody returns to expires after
+`ROOM_LIFETIME_MS` (one hour) via a Durable Object alarm.
+
+The game has no accounts or database. The only server-side state is a room's
+innings for the hour it might be played, held in the Durable Object and
+discarded when it expires — nothing is retained after that.
 
 ## Sound
 
-There are no audio files. Every sound is built from noise buffers and
-oscillators when you turn the classroom on, which means nothing to download and
-nothing to wait for.
+Sound never starts itself — a room full of murmurs arriving with no warning is
+exactly the surprise a phone speaker makes worse. The only lever is
+discoverability: `app/sound-toggle.tsx` is a headphone icon and an invitation
+("hear the classroom") with a slow breathing glow while it is off, and a
+quiet, static "classroom on" the instant someone answers it. One component
+backs the landing page, the waiting card, and the in-match bar, so all three
+stay in sync automatically.
+
+There are no audio files by default. Every sound is built from noise buffers
+and oscillators when you turn the classroom on, which means nothing to
+download and nothing to wait for.
 
 The mix matters more than the synthesis. Everything runs through one master gain
 into a `DynamicsCompressor`, so a six and a page turn can share a phone speaker
@@ -120,8 +157,15 @@ before using any of this commercially.
 
 ## Five-minute cadence playtest
 
-Give a phone to a player without explaining the controls. Ask them to play one Quick match, replay once, and create a challenge. Observe rather than coach.
+Give two phones to two players without explaining the controls. Ask the first
+to invite the second and play one Quick match to the end. Observe rather than
+coach.
 
-Record four things: time from opening the site to the first ball, any missed or accidental flips, whether the page result is readable before the next flick, and whether they voluntarily replay. Afterward ask only: “What felt slow?” and “Did the page feel like a book?”
+Record four things: time from opening the site to the first ball, any missed
+or accidental flips, whether the page result is readable before the next
+flick, and whether either player is confused about whose turn it is (it is
+always both — there is no turn order, only whether your own innings is still
+open). Afterward ask only: “What felt slow?” and “Did the page feel like a
+book?”
 
 Run this with at least five people on a mix of iPhone and Android devices. Tune the current 24px swipe threshold and result sizing only after a repeated issue appears in at least two sessions.
