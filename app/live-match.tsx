@@ -341,11 +341,23 @@ export default function LiveMatch({ code, name, format, soundOn, classroomLine, 
   return (
     <main className="live-shell live-playing">
       {classroomLine && <span className="chit play-chit" role="status">{classroomLine}</span>}
-      <div className="play-topline">
-        <button onClick={onLeave} aria-label="Leave this match">← back</button>
-        <span>{FORMATS[live].label} · {code}</span>
-        {soundToggle}
-        <span className={`live-dot ${connection === "open" ? "on" : "off"}`} title={connection === "open" ? "connected" : "reconnecting"} />
+      <div className="play-header">
+        <div className="play-topline">
+          <button onClick={onLeave} aria-label="Leave this match">← back</button>
+          <span>{FORMATS[live].label} · {code}</span>
+          {soundOn && soundToggle}
+          <span className={`live-dot ${connection === "open" ? "on" : "off"}`} title={connection === "open" ? "connected" : "reconnecting"} />
+        </div>
+        {/* The corner pill did this job while it was small enough to miss —
+            confirmed by a screenshot of exactly that happening. While sound is
+            off, this banner replaces it: full width, impossible to scan past,
+            gone the instant someone answers it. */}
+        {!soundOn && (
+          <button className="sound-banner" onClick={onToggleSound} aria-pressed={false} aria-label="Turn on the classroom, with sound">
+            <span className="bell-mark" aria-hidden="true">🎧</span>
+            <span>Hear the classroom</span>
+          </button>
+        )}
       </div>
       <OpponentStrip player={opponent} format={live} />
       <div className="my-side">

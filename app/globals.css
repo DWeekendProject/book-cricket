@@ -330,12 +330,37 @@ button:focus-visible { outline: 3px solid var(--chalk-yellow); outline-offset: 4
    Play
    -------------------------------------------------------------------------- */
 
-/* minmax(0, 1fr) so the book, which deliberately bleeds past the screen edge,
-   cannot widen the track and push everything else off to the right with it. */
-.play-shell { position: relative; min-height: 100svh; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto 1fr auto; justify-items: center; align-items: center; padding: max(14px, env(safe-area-inset-top)) 20px max(18px, env(safe-area-inset-bottom)); overflow: hidden; }
-.play-topline { align-self: start; width: min(820px, 100%); display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; color: rgba(249, 238, 211, .78); font: 400 10px var(--stamp); text-transform: uppercase; letter-spacing: .18em; }
+/* The header stacks two rows: the back/format/connection line, and — only
+   while sound is off — the banner that replaces the old corner pill. That
+   pill was reachable but not noticeable: a small icon-only circle once the
+   label hides on a narrow phone, exactly the screen most people actually
+   play on. The banner cannot shrink that way; it is gone entirely once
+   someone answers it, so it never costs the game screen space forever. */
+.play-header { align-self: start; width: min(820px, 100%); display: flex; flex-direction: column; gap: 9px; }
+.play-topline { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; color: rgba(249, 238, 211, .78); font: 400 10px var(--stamp); text-transform: uppercase; letter-spacing: .18em; }
 .play-topline button:first-child { justify-self: start; border: 0; padding: 6px; background: transparent; text-transform: inherit; letter-spacing: inherit; cursor: pointer; }
 .play-topline .sound-toggle { justify-self: end; }
+
+.sound-banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  width: 100%;
+  border: 0;
+  padding: 12px 16px;
+  background: var(--chalk-yellow);
+  color: #402313;
+  font: 400 13px var(--stamp);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  box-shadow: 4px 5px 0 rgba(44, 21, 9, .3);
+  animation: invite-breathe 2.2s ease-in-out infinite;
+}
+.sound-banner .bell-mark { font-size: 19px; line-height: 1; }
+.sound-banner:hover { animation-play-state: paused; box-shadow: 5px 7px 0 rgba(44, 21, 9, .3); }
+.sound-banner:active { transform: translateY(1px); box-shadow: 2px 3px 0 rgba(44, 21, 9, .3); }
 
 .scoreboard { position: relative; color: var(--chalk); text-align: center; padding: 4px 30px 12px; transform: rotate(-1deg); }
 .scoreboard::after { content: ""; position: absolute; left: 12%; right: 12%; bottom: 6px; border-top: 2px solid rgba(245, 236, 210, .55); transform: rotate(-.8deg); }
@@ -610,7 +635,7 @@ button:focus-visible { outline: 3px solid var(--chalk-yellow); outline-offset: 4
 .result-card.is-winner { outline: 3px solid var(--gold); outline-offset: 5px; }/* From here there is room for the real side-by-side you asked for. */
 @media (min-width: 900px) {
   .live-playing { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr; align-items: center; column-gap: clamp(20px, 4vw, 54px); width: min(1400px, 100%); margin: 0 auto; }
-  .live-playing .play-topline { grid-column: 1 / -1; grid-row: 1; width: 100%; align-self: start; }
+  .live-playing .play-header { grid-column: 1 / -1; grid-row: 1; width: 100%; align-self: start; }
   .live-playing .my-side { grid-column: 1; grid-row: 2; }
   /* Their desk, facing yours: a card the same visual weight as your book
      rather than a strip stretched across a column of empty wood. */
