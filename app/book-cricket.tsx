@@ -41,8 +41,11 @@ function InviteFormats({ onInvite }: { onInvite: (format: FormatId) => void }) {
 function Landing({ soundOn, classroomLine, onToggleSound, onInvite }: { soundOn: boolean; classroomLine: string; onToggleSound: () => void; onInvite: (format: FormatId) => void }) {
   return (
     <main className="landing-shell">
-      <SoundToggle on={soundOn} onToggle={onToggleSound} className="corner-toggle" />
       {classroomLine && <span className="chit setup-chit" role="status">{classroomLine}</span>}
+
+      <div className="classroom-cta">
+        <SoundToggle on={soundOn} onToggle={onToggleSound} className={soundOn ? "" : "sound-banner"} />
+      </div>
 
       <header className="blackboard">
         <div className="board-face">

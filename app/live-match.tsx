@@ -165,8 +165,8 @@ export default function LiveMatch({ code, name, format, soundOn, classroomLine, 
   const room = useRoom(code, name, format);
   const [flipping, setFlipping] = useState(false);
   const [motion, setMotion] = useState(() => flipMotionForGesture("tap"));
-  const soundToggle = <SoundToggle on={soundOn} onToggle={onToggleSound} className="corner-toggle" />;
-  const [copyState, setCopyState] = useState<"idle" | "done" | "manual">("idle");
+  const soundToggle = <SoundToggle on={soundOn} onToggle={onToggleSound} />;
+  const [copyState, setCopyState] = useState<"idle" | "arena" | "manual">("idle");
   // Built once on the client; the server has no origin to build it from.
   const [inviteUrl] = useState(() => (typeof window === "undefined" ? "" : `${window.location.origin}/?room=${code}`));
   const pending = useRef(false);
@@ -237,8 +237,9 @@ export default function LiveMatch({ code, name, format, soundOn, classroomLine, 
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(inviteUrl);
-      setCopyState("done");
-      window.setTimeout(() => setCopyState("idle"), 1800);
+      // Copying is the end of the invitation task. Move the host into the
+      // arena rather than making a successful click look like it did nothing.
+      setCopyState("arena");
     } catch {
       // Blocked: an insecure origin, a denied permission, or a browser that
       // wants a closer gesture. Select the whole link so the shortcut or a
@@ -255,8 +256,7 @@ export default function LiveMatch({ code, name, format, soundOn, classroomLine, 
   // exact OS share sheet on a laptop that the single-button version got
   // replaced for in the first place. Pressing this button now only ever does
   // one thing, on every platform: copies the link. Predictable beats clever.
-  const heroLabel = copyState === "done" ? "Copied — go paste it in"
-    : copyState === "manual" ? "Tap the link below"
+  const heroLabel = copyState === "manual" ? "Tap the link below"
     : "Copy the invite link";
 
   if (connection === "full") {
@@ -274,42 +274,50 @@ export default function LiveMatch({ code, name, format, soundOn, classroomLine, 
   // it as a fallback, and an explicit answer to "wait or leave": wait, here,
   // this tab, it will start itself.
   if (!state || state.status === "waiting") {
+    const inArena = copyState === "arena";
     return (
-      <main className="live-shell live-waiting">
+      <main className={`live-shell live-waiting ${inArena ? "is-arena" : "is-inviting"}`}>
         <button className="live-leave" onClick={onLeave}>← back</button>
-        {soundToggle}
-
-        <section className="invite-card">
-          <span className="invite-kicker">{FORMATS[format].label} match · {FORMATS[format].detail}</span>
-
-          <button className={`invite-hero ${copyState === "done" ? "is-copied" : ""}`} onClick={copy}>{heroLabel}</button>
-
-          {/* The link itself, shown rather than hidden — proof the button
-              above actually did something, and tapping it selects the whole
-              line, so there is still a way through if the clipboard API is
-              blocked. It is not a second button: one action on this card,
-              not two doing almost the same thing. */}
-          <input
-            ref={linkField}
-            readOnly
-            className="invite-link"
-            value={inviteUrl}
-            suppressHydrationWarning
-            aria-label="Invite link"
-            onFocus={(event) => event.currentTarget.select()}
-          />
-
-          <p className="invite-wait">
-            {connection === "open" ? "Waiting for them to open it" : "Finding the room"}
-            <span className="waiting-dots" aria-hidden="true"><i /><i /><i /></span>
-          </p>
-          <small className="invite-keepopen">Keep this tab open — the match starts itself the moment they arrive.</small>
-        </section>
-
-        <div className="invite-meta">
-          <DealtBook book={getBook(me?.book ?? "")} />
-          <NameTag name={name} onName={rename} />
+        <div className="classroom-cta">
+          <SoundToggle on={soundOn} onToggle={onToggleSound} className={soundOn ? "" : "sound-banner"} />
         </div>
+
+        {!inArena ? (
+          <section className="invite-card">
+            <span className="invite-kicker">{FORMATS[format].label} match · {FORMATS[format].detail}</span>
+
+            <button className="invite-hero" onClick={copy}>{heroLabel}</button>
+
+            {/* The link itself is the no-permission fallback. It stays visible
+                here, but leaves with the invitation task when copying works. */}
+            <input
+              ref={linkField}
+              readOnly
+              className="invite-link"
+              value={inviteUrl}
+              suppressHydrationWarning
+              aria-label="Invite link"
+              onFocus={(event) => event.currentTarget.select()}
+            />
+            <small className="invite-next">Copy it, send it, then wait at your desk.</small>
+          </section>
+        ) : (
+          <>
+            <section className="arena-card" aria-live="polite">
+              <span className="arena-kicker">Invite copied · {FORMATS[format].label} match</span>
+              <span className="arena-ready">Your desk is ready</span>
+              <h1>Waiting for<br />your friend</h1>
+              <span className="waiting-dots arena-dots" aria-hidden="true"><i /><i /><i /></span>
+              <p>{connection === "open" ? "The match starts itself when they arrive." : "Reconnecting to your desk…"}</p>
+              <button className="invite-again" onClick={copy}>Copy link again</button>
+            </section>
+
+            <div className="invite-meta">
+              <DealtBook book={getBook(me?.book ?? "")} />
+              <NameTag name={name} onName={rename} />
+            </div>
+          </>
+        )}
       </main>
     );
   }
@@ -353,10 +361,7 @@ export default function LiveMatch({ code, name, format, soundOn, classroomLine, 
             off, this banner replaces it: full width, impossible to scan past,
             gone the instant someone answers it. */}
         {!soundOn && (
-          <button className="sound-banner" onClick={onToggleSound} aria-pressed={false} aria-label="Turn on the classroom, with sound">
-            <span className="bell-mark" aria-hidden="true">🎧</span>
-            <span>Hear the classroom</span>
-          </button>
+          <SoundToggle on={false} onToggle={onToggleSound} className="sound-banner" />
         )}
       </div>
       <OpponentStrip player={opponent} format={live} />
