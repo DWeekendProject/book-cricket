@@ -39,7 +39,7 @@ test("the three lengths are themselves the buttons, not options behind one", asy
 
 test("a room link server-renders straight into the match", async () => {
   const html = await render("/?room=ABCDEF").then((response) => response.text());
-  assert.match(html, /Finding the room|Waiting for them to open it/);
+  assert.match(html, /Copy the invite link/);
   assert.doesNotMatch(html, /How it goes/);
 });
 

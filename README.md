@@ -13,6 +13,18 @@ the landing page both picks a length and sends the invite in the same click.
 The book itself is dealt, not chosen: page count has no effect on the odds, so
 picking one would be a decision with no consequence.
 
+## Status and product rationale
+
+The two-player room, server-decided page flips, match formats, hidden-result
+reveal, classroom soundscape, and temporary room expiry are implemented on
+`main`. The project is intentionally small: a nostalgia-first side project
+inspired by playful web experiments such as Saloon and Pen Fight, built to see
+how much of a school ritual can survive translation to a browser.
+
+There are no accounts or permanent player records. Local tests and lint verify
+the implementation; this README does not claim that a public production
+deployment is currently active.
+
 ## Run locally
 
 Requires Node.js 22.13 or newer.
@@ -47,7 +59,7 @@ rendered landing/waiting/room-link HTML.
 ## Structure
 
 - `app/book-cricket.tsx` — the landing page: rules, the three length/invite buttons, sound
-- `app/live-match.tsx` — one player's view of a room: waiting card, the book, the opponent strip, the result
+- `app/live-match.tsx` — one player's view of a room: invite step, post-copy waiting arena, the book, the opponent strip, the result
 - `app/sound-toggle.tsx` — the one shared sound control, used on every screen so it can't drift out of sync with itself
 - `game/formats.ts`, `game/scoring.ts`, `game/gameEngine.ts` — match lengths, page-to-runs rules, and the innings engine
 - `game/room.ts` — the message protocol and types shared by the browser and the Durable Object
@@ -79,11 +91,13 @@ discarded when it expires — nothing is retained after that.
 
 Sound never starts itself — a room full of murmurs arriving with no warning is
 exactly the surprise a phone speaker makes worse. The only lever is
-discoverability: `app/sound-toggle.tsx` is a headphone icon and an invitation
+discoverability: `app/sound-toggle.tsx` is a full-width headphone invitation
 ("hear the classroom") with a slow breathing glow while it is off, and a
 quiet, static "classroom on" the instant someone answers it. One component
-backs the landing page, the waiting card, and the in-match bar, so all three
-stay in sync automatically.
+backs the landing page, the waiting arena, and the in-match bar, so all three
+stay in sync automatically. Once the invite is copied, the setup card gives
+way to a separate arena whose only primary message is that the game is waiting
+for the friend to arrive.
 
 There are no audio files by default. Every sound is built from noise buffers
 and oscillators when you turn the classroom on, which means nothing to
